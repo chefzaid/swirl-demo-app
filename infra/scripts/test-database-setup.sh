@@ -39,6 +39,11 @@ provisioner() {
 
 for _ in $(seq 60); do pg_isready -q && break; sleep 1; done
 pg_isready -q || { echo "The disposable PostgreSQL did not start" >&2; exit 1; }
+# Every check below relies on the server checking passwords.
+if PGPASSWORD=not-the-password psql -X -qAt -d postgres -c 'SELECT 1' >/dev/null 2>&1; then
+  echo "The disposable PostgreSQL accepts a wrong password; its loopback sign-in must use scram-sha-256" >&2
+  exit 1
+fi
 admin "CREATE ROLE keycloak LOGIN PASSWORD 'platform-role-password'"
 
 # A new environment: the login creates the role and database.

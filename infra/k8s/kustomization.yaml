@@ -4,6 +4,7 @@ namespace: apps
 resources:
   - external-secrets.yaml
   - registry-credentials.yaml
+  - database-setup-job.yaml
   - user.yaml
   - order.yaml
   - web.yaml
@@ -21,6 +22,12 @@ configMapGenerator:
   - name: swirlapp-web-config
     files:
       - runtime-config.json=web-runtime-config.json
+  - name: swirl-demo-app-database-setup
+    files:
+      - database-setup.sh
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
 images:
   - name: registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-user
     newTag: 1.5.18

@@ -255,3 +255,8 @@ patches:
     - op: replace\n  path: /spec/data/3/remoteRef/key\n  value: apps/swirl-demo-app/int/redis\n\
     - op: replace\n  path: /spec/data/4/remoteRef/key\n  value: apps/swirl-demo-app/int/kafka\n\
     - op: replace\n  path: /spec/data/5/remoteRef/key\n  value: apps/swirl-demo-app/int/kafka\n"
+- target:
+    kind: ExternalSecret
+    name: swirl-demo-app-database-provisioner
+  patch: "- op: replace\n  path: /spec/data/0/remoteRef/key\n  value: apps/swirl-demo-app/int/postgres-admin\n\
+    - op: replace\n  path: /spec/data/1/remoteRef/key\n  value: apps/swirl-demo-app/int/postgres-admin\n"

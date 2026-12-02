@@ -122,7 +122,10 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual(client["webOrigins"], ["https://" + context["APP_HOST"]])
         self.assertEqual(client["redirectUris"], ["https://" + context["APP_HOST"] + "/*"])
         self.assertEqual(client["attributes"]["pkce.code.challenge.method"], "S256")
-        self.assertFalse(any(r["kind"] == "Job" and r["metadata"]["name"] == "swirl-demo-app-db-setup" for r in resources))
+        # The application creates its database with the environment's provisioning login, never the administrator's.
+        job = next(r for r in resources if r["kind"] == "Job" and r["metadata"]["name"] == "swirl-demo-app-db-setup")
+        self.assertNotIn("infra/postgres", json.dumps(resources))
+        self.assertIn("swirl-demo-app-database-provisioner", json.dumps(job))
         rendered_resources(self.root, "infra/overlays/ha")
 
     def test_shared_settings_leave_source_and_environment_selection_independent(self):
@@ -265,8 +268,13 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(needs["02-test"], ["00-delivery-policy"])
         self.assertEqual(needs["03-security"], ["00-delivery-policy"])
         self.assertEqual(pipeline["02-test"]["variables"], {"KUBERNETES_CPU_LIMIT": "8", "KUBERNETES_MEMORY_LIMIT": "12Gi"})
-        # Integration delivery waits only for the build: the snapshot builds and pushes the images itself.
-        self.assertEqual(needs["01-snapshot"], ["01-build"])
+        # Integration delivery waits for the build (the snapshot builds and pushes the images itself) and
+        # for the database setup check, which starts with the tests and finishes long before the build.
+        self.assertEqual(needs["01-snapshot"], ["01-build", "02-database-setup"])
+        self.assertEqual(needs["02-database-setup"], ["00-delivery-policy"])
+        self.assertIn("02-database-setup", needs["01-release"])
+        self.assertEqual(pipeline["02-database-setup"]["rules"], pipeline["02-test"]["rules"])
+        self.assertNotIn("allow_failure", pipeline["02-database-setup"])
         self.assertEqual(needs["03-package"], ["01-build"])
         # The combined coverage policy needs both test suites' reports.
         self.assertEqual(needs["04-coverage"], ["02-test"])

@@ -134,7 +134,7 @@ Rules:
 - `swirlapp-user` owns `app_users` and never writes orders.
 - `swirlapp-order` owns `orders` and never reads the user table.
 - cross-service identity is carried through Kafka, not database joins.
-- both services currently share one PostgreSQL database/schema supplied by the platform.
+- both services currently share one PostgreSQL database/schema, which the database setup Job creates on the platform's PostgreSQL ([deployment](deployment.md)).
 - separate Flyway history tables prevent one service from treating the other service's migrations as its own.
 - application code should not rely on physical co-location; the tables may be moved to separate databases later without changing the logical contract.
 

@@ -166,16 +166,29 @@ and HA selection remain specific to each environment.
 
 Angular validates `/runtime-config.json` before authentication starts. Backend
 settings come from `backend-runtime.properties`; credentials come from the
-`swirl-demo-app-runtime-credentials` ExternalSecret. Central provisioning creates each
-environment's database and restricted user before delivery; application pods do
-not receive the PostgreSQL administrator credential or run a database-creation
-hook. Flyway owns schema migrations inside that environment's database.
+`swirl-demo-app-runtime-credentials` ExternalSecret. The application creates each
+environment's database and role itself, so it deploys the same way on any
+PostgreSQL: the `swirl-demo-app-db-setup` Job ([database-setup.sh](../infra/k8s/database-setup.sh)),
+an Argo CD sync hook that runs before the services roll out, creates
+`swirl_demo_app_<env>` and its database if they are missing, sets the role's
+current password from `apps/swirl-demo-app/<env>/database`, caps it at 30
+connections and 10-minute idle transactions, and closes the database to other
+roles. It signs in with the environment's provisioning login
+`swirl_demo_app_<env>_provisioner` (Vault `apps/swirl-demo-app/<env>/postgres-admin`,
+the `swirl-demo-app-database-provisioner` ExternalSecret), which the platform
+provides with the environment's data credentials. That login may create databases
+and roles and manage only its own, never another environment's or the platform's;
+only the Job receives it, and nothing receives the PostgreSQL administrator
+credential. The Job drops nothing, so reruns keep the data. Flyway owns schema
+migrations inside that environment's database. The `02-database-setup` CI job runs
+the same script against PostgreSQL 18.7 before a snapshot or release is published.
 
 For an existing production `swirl_demo_app_db`, first migrate its owner and schema objects
 to the restricted `swirl_demo_app_prod` role and preserve its credentials at
 `apps/swirl-demo-app/prod/database` in Vault. Set `databaseName` to `swirl_demo_app_db` in production
-settings before onboarding. Central provisioning verifies this explicit adoption;
-it never transfers ownership or selects a different database silently. Other
+settings before onboarding. Platform provisioning verifies this explicit adoption
+and hands the role to the production login; neither it nor the Job transfers
+ownership or selects a different database silently. Other
 environments cannot select that database.
 
 Onboarding commits public configuration and starts an API pipeline for that exact

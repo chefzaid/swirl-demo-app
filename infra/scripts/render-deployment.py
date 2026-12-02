@@ -307,6 +307,13 @@ def render(root, inventory, environment, release, revision, repository_url=None,
                              "value": f"apps/swirl-demo-app/{environment}/{service}"})
     patches.append({"target": {"kind": "ExternalSecret", "name": "swirl-demo-app-runtime-credentials"},
                     "patch": yaml.safe_dump(secret_patch, sort_keys=False)})
+    # The database setup Job's provisioning login, from the same environment.
+    provisioner = next(item for item in secrets if item and item.get("kind") == "ExternalSecret"
+                       and item["metadata"]["name"] == "swirl-demo-app-database-provisioner")
+    patches.append({"target": {"kind": "ExternalSecret", "name": "swirl-demo-app-database-provisioner"},
+                    "patch": yaml.safe_dump([{"op": "replace", "path": f"/spec/data/{index}/remoteRef/key",
+                                              "value": f"apps/swirl-demo-app/{environment}/postgres-admin"}
+                                             for index in range(len(provisioner["spec"]["data"]))], sort_keys=False)})
     kustomization = {"apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "namespace": namespace,
                     "resources": ["../../overlays/ha" if ha else "../../k8s", "health-ingress.yaml"],
                     "configMapGenerator": [

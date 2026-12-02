@@ -456,7 +456,10 @@ All deployment targets use the same central PostgreSQL, Redis, Kafka and Keycloa
 services. Each has a separate logical database/login, Redis ACL user/key prefix,
 and Kafka SCRAM principal/topic/group prefix. Target Vault policies expose only
 the selected environment's application credentials and shared registry credential.
-Applications never receive platform administrator credentials.
+Applications never receive platform administrator credentials: the database setup
+Job creates the environment's database and role with that environment's
+provisioning login, which can manage only the roles it created or was given, and
+the services never receive that login.
 
 The shared realm has a separate `swirl-demo-app-<env>-web` client for each environment.
 Both APIs validate issuer, signature and the matching audience, so a token issued

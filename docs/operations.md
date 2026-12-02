@@ -44,7 +44,7 @@ kubectl --kubeconfig /secure/platform.yaml get application swirl-demo-app-int -n
 export KUBECONFIG=/secure/platform.yaml
 export APP_NAMESPACE=apps-int
 kubectl get deploy,pods,svc,ingress -n "$APP_NAMESPACE"
-kubectl get externalsecret swirl-demo-app-runtime-credentials swirl-demo-app-registry-auth -n "$APP_NAMESPACE"
+kubectl get externalsecret swirl-demo-app-runtime-credentials swirl-demo-app-database-provisioner swirl-demo-app-registry-auth -n "$APP_NAMESPACE"
 ```
 
 Expected state:
@@ -237,6 +237,27 @@ kubectl get clustersecretstore vault-backend-int
 
 Confirm central Vault health, target External Secrets health and the selected
 environment's Vault role/connectivity. Do not create an ad hoc plaintext secret in Git.
+
+### The sync stops at the database setup Job
+
+Symptoms:
+
+- the Argo CD Application stays `Syncing` or fails at the `swirl-demo-app-db-setup` hook, and the old pods keep serving
+- the `swirl-demo-app-database-provisioner` ExternalSecret is not ready, or the Job's pod fails
+
+Checks:
+
+```bash
+kubectl describe externalsecret swirl-demo-app-database-provisioner -n "$APP_NAMESPACE"
+kubectl logs -n "$APP_NAMESPACE" job/swirl-demo-app-db-setup
+```
+
+A missing `apps/swirl-demo-app/<env>/postgres-admin` means the platform has not
+provided the environment's provisioning login yet: an administrator reruns
+`scripts/configure-application-data.py` for the environment in `swirl-cloud`
+(its environment onboarding does it). `permission denied` on the role means the
+login does not hold it: the same run hands an existing role to the login. The Job
+logs no password; fix the cause, then sync again.
 
 ### Flyway migration or Hibernate validation fails
 
@@ -484,9 +505,9 @@ These drills are not automated yet.
 
 Database credential rotation must coordinate:
 
-1. PostgreSQL credential update
-2. Vault value update
-3. ExternalSecret reconciliation
+1. Vault value update at `apps/swirl-demo-app/<env>/database`
+2. ExternalSecret reconciliation (`swirl-demo-app-runtime-credentials`)
+3. an Argo CD sync, whose database setup Job sets the new password on the role
 4. application restart/reconnection
 5. health verification
 

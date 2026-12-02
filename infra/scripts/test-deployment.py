@@ -137,7 +137,20 @@ class RenderingTests(unittest.TestCase):
             secret = next(item for item in resources if item["kind"] == "ExternalSecret" and item["metadata"]["name"] == "swirl-demo-app-runtime-credentials")
             self.assertEqual({item["remoteRef"]["key"] for item in secret["spec"]["data"]},
                              {f"apps/swirl-demo-app/{environment}/{service}" for service in ("database", "redis", "kafka")})
-            self.assertFalse(any(item["kind"] == "Job" and item["metadata"]["name"] == "swirl-demo-app-db-setup" for item in resources))
+            # The environment's own login creates its database; only the setup Job gets that login.
+            provisioner = next(item for item in resources if item["kind"] == "ExternalSecret"
+                               and item["metadata"]["name"] == "swirl-demo-app-database-provisioner")
+            self.assertEqual({item["remoteRef"]["key"] for item in provisioner["spec"]["data"]},
+                             {f"apps/swirl-demo-app/{environment}/postgres-admin"})
+            job = next(item for item in resources if item["kind"] == "Job" and item["metadata"]["name"] == "swirl-demo-app-db-setup")
+            self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/hook"], "Sync")
+            self.assertEqual(job["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"], "-1")
+            secrets = {entry["valueFrom"]["secretKeyRef"]["name"] for entry in job["spec"]["template"]["spec"]["containers"][0]["env"]
+                       if "secretKeyRef" in entry["valueFrom"]}
+            self.assertEqual(secrets, {"swirl-demo-app-database-provisioner", "swirl-demo-app-runtime-credentials"})
+            for item in resources:
+                if item["kind"] == "Deployment":
+                    self.assertNotIn("swirl-demo-app-database-provisioner", json.dumps(item))
             entry = next(item for item in resources if item["kind"] == "Ingress" and item["metadata"]["name"] == "swirl-demo-app-ingress")
             self.assertEqual(entry["metadata"]["annotations"]["gethomepage.dev/name"], "Swirl Demo App")
             self.assertEqual(entry["metadata"]["annotations"]["gethomepage.dev/group"], "Applications - " + environment.upper())
@@ -174,7 +187,8 @@ class RenderingTests(unittest.TestCase):
             resources = list(yaml.safe_load_all(rendered.stdout))
             policies = [item["metadata"]["name"] for item in resources if item["kind"] == "NetworkPolicy"]
             # Dedicated namespaces use platform policies; the shared prod namespace needs the app's own.
-            self.assertEqual(policies, ["allow-swirl-demo-app-egress", "allow-swirl-demo-app-ingress"] if environment == "prod" else [])
+            self.assertEqual(sorted(policies), ["allow-swirl-demo-app-db-setup-egress", "allow-swirl-demo-app-egress",
+                                                "allow-swirl-demo-app-ingress"] if environment == "prod" else [])
             for item in resources:
                 self.assertEqual(item["metadata"]["namespace"], namespace)
                 identity = (item["apiVersion"], item["kind"], namespace, item["metadata"]["name"])

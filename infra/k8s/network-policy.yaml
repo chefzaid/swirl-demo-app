@@ -139,3 +139,36 @@ spec:
       ports:
         - protocol: TCP
           port: 443
+---
+# The database setup Job reaches only cluster DNS and the shared PostgreSQL.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-swirl-demo-app-db-setup-egress
+  namespace: apps
+spec:
+  podSelector:
+    matchLabels:
+      app: swirl-demo-app-db-setup
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: infra
+      ports:
+        - protocol: TCP
+          port: 5432

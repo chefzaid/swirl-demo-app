@@ -50,7 +50,7 @@ services:
       - kafka-data:/var/lib/kafka/data
 
   redis:
-    image: redis:8.8-alpine
+    image: redis:8.12-alpine
     profiles: ["local-infra"]
     restart: unless-stopped
     ports:
@@ -72,7 +72,7 @@ services:
       - postgres-data:/var/lib/postgresql
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.7.1
+    image: quay.io/keycloak/keycloak:26.8.2-3
     profiles: ["local-infra"]
     restart: unless-stopped
     command: ["start-dev", "--import-realm"]

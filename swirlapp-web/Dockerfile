@@ -1,4 +1,4 @@
-FROM docker.io/library/node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS build
 WORKDIR /workspace
 COPY package.json package-lock.json ./
 RUN npm install --global npm@12.2.2
@@ -7,7 +7,7 @@ COPY angular.json tsconfig.json tsconfig.app.json tsconfig.spec.json .browsersli
 COPY src ./src
 RUN npm run build-prod
 
-FROM docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 USER root
 RUN apk upgrade --no-cache
 USER 101:101

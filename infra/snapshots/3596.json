@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "kind": "snapshot",
+  "releaseVersion": "snapshot-93deb1084a6b54f091d4e0593b32e95a576b9b52-3596",
+  "imageTag": "1.16.10-93deb108",
+  "sourceRevision": "93deb1084a6b54f091d4e0593b32e95a576b9b52",
+  "pipelineId": "3596",
+  "images": {
+    "swirlapp-user": {
+      "repository": "registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-user",
+      "digest": "sha256:162e9ce3e0bf4f2a69241afe978b159ed3281124aadc30ec079255520051025e"
+    },
+    "swirlapp-order": {
+      "repository": "registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-order",
+      "digest": "sha256:2b933d71de02a2c71e538741cea0b227d02b489214d8f25c2d3a4672f58ac0e3"
+    },
+    "swirlapp-web": {
+      "repository": "registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-web",
+      "digest": "sha256:5c6b467de6f80be7f9ddb50451d6a287afc989354f41a4e93de29b7830f9a9e7"
+    }
+  },
+  "sourceBranch": "dependabot/maven/maven-37472b337a"
+}

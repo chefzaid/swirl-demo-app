@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "kind": "snapshot",
+  "releaseVersion": "snapshot-2b7b695e4896a536f6e0fcbdb6f0a8b085c50699-3636",
+  "imageTag": "1.16.11-2b7b695e",
+  "sourceRevision": "2b7b695e4896a536f6e0fcbdb6f0a8b085c50699",
+  "pipelineId": "3636",
+  "images": {
+    "swirlapp-user": {
+      "repository": "registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-user",
+      "digest": "sha256:da507fdcf110a9e07e547808b34eb2f5cb96a67676ac5fec60b013f1730bc341"
+    },
+    "swirlapp-order": {
+      "repository": "registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-order",
+      "digest": "sha256:f2e30ffd4f04b21745108de2df24d65a4358269b45b525557dbfb7ebc7a7ef61"
+    },
+    "swirlapp-web": {
+      "repository": "registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-web",
+      "digest": "sha256:0692b78ca55212bce8a351db2e76bd6763bbeaa088a6981c1a228759f906d820"
+    }
+  },
+  "sourceBranch": "main"
+}

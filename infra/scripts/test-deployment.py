@@ -152,7 +152,7 @@ class RenderingTests(unittest.TestCase):
                 if item["kind"] == "Deployment":
                     self.assertNotIn("swirl-demo-app-database-provisioner", json.dumps(item))
             entry = next(item for item in resources if item["kind"] == "Ingress" and item["metadata"]["name"] == "swirl-demo-app-ingress")
-            self.assertEqual(entry["metadata"]["annotations"]["gethomepage.dev/icon"], f"https://{metadata['host']}/favicon.svg")
+            self.assertEqual(entry["metadata"]["annotations"]["gethomepage.dev/icon"], f"https://{metadata['host']}/favicon.svg?v=2")
             self.assertEqual(entry["metadata"]["annotations"]["gethomepage.dev/name"], "Swirl Demo App")
             self.assertEqual(entry["metadata"]["annotations"]["gethomepage.dev/group"], "Applications - " + environment.upper())
             previous.update({str(path.relative_to(self.root)): path.read_bytes()

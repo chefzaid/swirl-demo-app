@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import jakarta.servlet.http.HttpServletRequestWrapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -111,5 +112,24 @@ class RateLimitFilterTest {
 
         assertEquals(200, response.getStatus());
         assertNull(response.getHeader("RateLimit-Limit"));
+    }
+
+    @Test
+    void limitsApiRequestsEvenWhenWrappedWithAForwardedPrefix() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(
+                true, 1, 100, Clock.fixed(Instant.parse("2026-08-27T12:00:00Z"), ZoneOffset.UTC));
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            MockHttpServletRequest original = new MockHttpServletRequest("GET", "/api/users");
+            original.setRemoteAddr("192.0.2.55");
+            HttpServletRequestWrapper prefixed = new HttpServletRequestWrapper(original) {
+                @Override
+                public String getRequestURI() {
+                    return "/x/api/users";
+                }
+            };
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            filter.doFilter(prefixed, response, new MockFilterChain());
+            assertEquals(attempt == 1 ? 200 : 429, response.getStatus());
+        }
     }
 }

@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -57,6 +58,14 @@ class EventRetentionTest {
         verify(inbox, never()).deleteProcessedBefore(any());
         assertThat(output).contains(
                 "Dry run: would purge 12 published outbox events and 5 inbox entries older than " + CUTOFF);
+    }
+
+    @Test
+    void rejectsRetentionNotLongerThanDeadLetterRetention() {
+        assertThatThrownBy(() -> new EventRetention(outbox, inbox, transactions, Duration.ofDays(14),
+                Duration.ofDays(14), false, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("must exceed");
     }
 
     private EventRetention retention(boolean dryRun) {

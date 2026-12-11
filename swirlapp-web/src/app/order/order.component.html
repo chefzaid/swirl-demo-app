@@ -14,7 +14,7 @@
     @if (error(); as message) {
         <div class="error-banner" role="alert">
             <span>{{ message }}</span>
-            <button (click)="error.set(null)" class="close-btn" aria-label="Dismiss error">×</button>
+            <button type="button" (click)="error.set(null)" class="close-btn" aria-label="Dismiss error">×</button>
         </div>
     }
 

@@ -42,12 +42,10 @@ public class OrderService {
     @Transactional(readOnly = true)
     @Cacheable(cacheNames = "orders", key = "#id", sync = true)
     public Order getOrderById(Long id) {
-        return orderRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Order %d was not found".formatted(id)));
+        return findOrder(id);
     }
 
     @Transactional
-    @CacheEvict(cacheNames = "orders", allEntries = true)
     public Order createOrder(CreateOrderRequest request) {
         Order saved = orderRepository.save(new Order(request.userId(), request.productId()));
         auditTrail.changed("order.created", RESOURCE, saved.getId());
@@ -56,7 +54,7 @@ public class OrderService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = "orders", allEntries = true)
+    @CacheEvict(cacheNames = "orders", key = "#orderId")
     public Order updateOrder(Long orderId, UpdateOrderRequest request) {
         Order order = findOrder(orderId);
         if (order.getUserId().equals(request.userId()) && order.getProductId().equals(request.productId())) {
@@ -73,7 +71,7 @@ public class OrderService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = "orders", allEntries = true)
+    @CacheEvict(cacheNames = "orders", key = "#orderId")
     public void deleteOrder(Long orderId) {
         orderRepository.delete(findOrder(orderId));
         auditTrail.changed("order.deleted", RESOURCE, orderId);

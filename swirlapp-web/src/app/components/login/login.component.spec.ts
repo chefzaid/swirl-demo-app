@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, type MockedObject, vi } from "vitest"
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/auth.service';
-import { CommonModule } from '@angular/common';
+import { RUNTIME_CONFIG } from '../../runtime-config';
 import { of } from 'rxjs';
 
 describe('LoginComponent', () => {
@@ -17,7 +17,7 @@ describe('LoginComponent', () => {
         };
 
         await TestBed.configureTestingModule({
-            imports: [LoginComponent, CommonModule],
+            imports: [LoginComponent],
             providers: [
                 { provide: AuthService, useValue: authSpy }
             ]
@@ -42,5 +42,30 @@ describe('LoginComponent', () => {
     it('should call authService.login on login', () => {
         component.login();
         expect(authServiceSpy.login).toHaveBeenCalled();
+    });
+
+    it('shows the demo account hint for local builds and hides it on a shared realm', async () => {
+        expect((fixture.nativeElement as HTMLElement).querySelector('.demo-hint')).not.toBeNull();
+
+        TestBed.resetTestingModule();
+        await TestBed.configureTestingModule({
+            imports: [LoginComponent],
+            providers: [
+                { provide: AuthService, useValue: { login: vi.fn(), authStatus$: of('ready' as const) } },
+                {
+                    provide: RUNTIME_CONFIG,
+                    useValue: {
+                        keycloakUrl: 'https://keycloak.swirlit.dev/auth',
+                        keycloakRealm: 'swirl',
+                        keycloakClientId: 'swirl-demo-app-prod-web',
+                        apiDocsEnabled: false
+                    }
+                }
+            ]
+        }).compileComponents();
+
+        const prodFixture = TestBed.createComponent(LoginComponent);
+        prodFixture.detectChanges();
+        expect((prodFixture.nativeElement as HTMLElement).querySelector('.demo-hint')).toBeNull();
     });
 });

@@ -61,13 +61,11 @@
                 // Angular/TypeScript development
                 "angular.ng-template",
                 "ms-vscode.vscode-typescript-next",
-                "bradlc.vscode-tailwindcss",
                 "esbenp.prettier-vscode",
 
                 // General development
                 "ms-vscode.vscode-json",
                 "redhat.vscode-yaml",
-                "ms-vscode.vscode-eslint",
                 "formulahendry.auto-rename-tag",
 
                 // Database

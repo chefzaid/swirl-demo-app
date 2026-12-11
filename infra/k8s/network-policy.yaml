@@ -95,7 +95,7 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    # Shared PostgreSQL, Redis and Kafka, and in-cluster HTTP(S) services in infra.
+    # Shared PostgreSQL, Redis and Kafka in infra.
     - to:
         - namespaceSelector:
             matchLabels:
@@ -107,10 +107,6 @@ spec:
           port: 6379
         - protocol: TCP
           port: 9094
-        - protocol: TCP
-          port: 80
-        - protocol: TCP
-          port: 443
     # Keycloak's public hostname resolves to the node address, which the
     # cluster forwards to the ingress controller's container ports.
     - to:

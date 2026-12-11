@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -69,7 +70,7 @@ class OrderResultListenerTest {
         orderResultListener.consume(event(1L, OrderStatus.REJECTED, null), null);
 
         assertEquals(OrderStatus.REJECTED, existing.getStatus());
-        assertEquals(null, existing.getUserName());
+        assertNull(existing.getUserName());
     }
 
     @Test
@@ -151,6 +152,25 @@ class OrderResultListenerTest {
         verify(processedEventRepository).save(processed.capture());
         assertEquals("order-outbox-5:result", processed.getValue().getEventId());
         assertEquals(NOW, processed.getValue().getProcessedAt());
+    }
+
+    @Test
+    void consumeRejectsOverlongUserNameBeforeTouchingTheOrder() {
+        String overlong = "a".repeat(121);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> orderResultListener.consume(event(1L, OrderStatus.APPROVED, overlong), null));
+
+        verifyNoInteractions(orderRepository, processedEventRepository);
+    }
+
+    @Test
+    void doesNotRecordInboxEntryWhenOrderIsMissingOrSuperseded() {
+        when(orderRepository.findById(404L)).thenReturn(Optional.empty());
+
+        orderResultListener.consume(event(404L, OrderStatus.REJECTED, null), header("order-outbox-99:result"));
+
+        verify(processedEventRepository, never()).save(any());
     }
 
     @Test

@@ -8,7 +8,7 @@ mvn -B -ntp -DskipTests install
 
 echo "Installing Angular dependencies..."
 cd swirlapp-web
-CYPRESS_INSTALL_BINARY=0 npm ci
+npm ci
 npm run build-prod
 
 echo "Swirl Demo App is ready. Run 'mvn test' and 'npm test' to verify changes."

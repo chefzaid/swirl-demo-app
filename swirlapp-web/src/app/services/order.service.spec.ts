@@ -77,42 +77,45 @@ describe('OrderService', () => {
         req.flush(null);
     });
 
-    it('should return server message when available', async () => {
+    it('should return server message when available', () => {
+        let receivedError: unknown;
         service.getAllOrders().subscribe({
             next: () => { throw new Error('expected error'); },
             error: (error) => {
-                expect(error).toBe('order failure');
-                ;
+                receivedError = error;
             }
         });
 
         const req = http.expectOne('/api/orders');
         req.flush({ message: 'order failure' }, { status: 500, statusText: 'Server Error' });
+        expect(receivedError).toBe('order failure');
     });
 
-    it('should return a fallback title when problem details omit a message', async () => {
+    it('should return a fallback title when problem details omit a message', () => {
+        let receivedError: unknown;
         service.getAllOrders().subscribe({
             next: () => { throw new Error('expected error'); },
             error: (error) => {
-                expect(error).toBe('Request failed (500)');
-                ;
+                receivedError = error;
             }
         });
 
         const req = http.expectOne('/api/orders');
         req.flush({}, { status: 500, statusText: 'Server Error' });
+        expect(receivedError).toBe('Request failed (500)');
     });
 
-    it('should return client-side error message', async () => {
+    it('should return client-side error message', () => {
+        let receivedError: unknown;
         service.getAllOrders().subscribe({
             next: () => { throw new Error('expected error'); },
             error: (error) => {
-                expect(error).toContain('client order issue');
-                ;
+                receivedError = error;
             }
         });
 
         const req = http.expectOne('/api/orders');
         req.error(new ErrorEvent('NetworkError', { message: 'client order issue' }));
+        expect(receivedError).toContain('client order issue');
     });
 });

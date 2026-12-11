@@ -1,7 +1,10 @@
 package dev.swirlit.demo.common.config;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import dev.swirlit.demo.common.util.Constants;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -37,26 +40,31 @@ public class KafkaReliabilityConfig {
      */
     @Bean
     NewTopics applicationTopics(
-            @Value("${app.messaging.topics.order:order_topic}") String orderTopic,
-            @Value("${app.messaging.topics.result:order_result_topic}") String resultTopic,
-            @Value("${app.messaging.dead-letter-retention:14d}") java.time.Duration deadLetterRetention) {
+            @Value("${app.messaging.topics.order:" + Constants.ORDER_TOPIC + "}") String orderTopic,
+            @Value("${app.messaging.topics.result:" + Constants.ORDER_RESULT_TOPIC + "}") String resultTopic,
+            @Value("${app.messaging.topic-retention:7d}") Duration topicRetention,
+            @Value("${app.messaging.dead-letter-retention:14d}") Duration deadLetterRetention) {
         return new NewTopics(
-                TopicBuilder.name(orderTopic).partitions(3).build(),
-                TopicBuilder.name(resultTopic).partitions(3).build(),
+                topic(orderTopic, topicRetention),
+                topic(resultTopic, topicRetention),
                 deadLetterTopic(orderTopic, deadLetterRetention),
                 deadLetterTopic(resultTopic, deadLetterRetention));
     }
 
-    private static NewTopic deadLetterTopic(String sourceTopic, java.time.Duration retention) {
-        return TopicBuilder.name(sourceTopic + ".DLT").partitions(3)
+    private static NewTopic topic(String name, Duration retention) {
+        return TopicBuilder.name(name).partitions(3)
                 .config(TopicConfig.RETENTION_MS_CONFIG, Long.toString(retention.toMillis()))
                 .build();
+    }
+
+    private static NewTopic deadLetterTopic(String sourceTopic, Duration retention) {
+        return topic(sourceTopic + ".DLT", retention);
     }
 
     @Bean
     DefaultErrorHandler kafkaErrorHandler(
             KafkaTemplate<Object, Object> kafkaTemplate,
-            @Value("${app.messaging.retry.interval:1s}") java.time.Duration retryInterval,
+            @Value("${app.messaging.retry.interval:1s}") Duration retryInterval,
             @Value("${app.messaging.retry.max-attempts:4}") long maxAttempts,
             ObjectProvider<MeterRegistry> meterRegistry) {
         KafkaTemplate<Object, Object> rawTemplate = new KafkaTemplate<>(kafkaTemplate.getProducerFactory(),

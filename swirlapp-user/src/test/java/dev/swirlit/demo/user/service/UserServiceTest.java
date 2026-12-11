@@ -70,7 +70,7 @@ class UserServiceTest {
         assertEquals(5L, created.getId());
         verify(auditTrail).changed("user.created", "user", 5L);
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-        org.mockito.Mockito.verify(userRepository).save(captor.capture());
+        verify(userRepository).save(captor.capture());
         assertEquals("Ada", captor.getValue().getName());
         assertEquals("ada", captor.getValue().getUsername());
         assertEquals("ada@example.test", captor.getValue().getEmail());

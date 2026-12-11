@@ -5,13 +5,14 @@ import dev.swirlit.demo.order.domain.Order;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CachingConfigurer;
-import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.interceptor.CacheErrorHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.redis.cache.BatchStrategies;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
@@ -22,7 +23,6 @@ import java.time.Duration;
 import java.util.Set;
 
 @Configuration
-@EnableCaching
 @Profile({"uat", "prod"})
 public class CacheConfig implements CachingConfigurer {
 
@@ -32,9 +32,11 @@ public class CacheConfig implements CachingConfigurer {
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory redisConnectionFactory, JsonMapper jsonMapper,
             @Value("${REDIS_CACHE_PREFIX:}") String keyPrefix) {
-        return RedisCacheManager.builder(redisConnectionFactory)
+        return RedisCacheManager.builder(
+                        RedisCacheWriter.nonLockingRedisCacheWriter(redisConnectionFactory, BatchStrategies.scan(1000)))
                 .cacheDefaults(cacheConfiguration(jsonMapper, keyPrefix))
                 .initialCacheNames(Set.of("orders"))
+                .transactionAware()
                 .enableStatistics()
                 .build();
     }

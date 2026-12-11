@@ -3,6 +3,7 @@ package dev.swirlit.demo.common.exception;
 import dev.swirlit.demo.common.web.PayloadTooLargeException;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -56,5 +57,13 @@ class GlobalExceptionHandlerStatusTest {
         assertThat(handler.handleMalformedRequest(unreadable).getStatus()).isEqualTo(413);
         assertThat(handler.handleMalformedRequest(new HttpMessageNotReadableException("bad json",
                 new MockHttpInputMessage(new byte[0]))).getStatus()).isEqualTo(400);
+    }
+
+    @Test
+    void mapsOptimisticLockingFailureToConflict() {
+        var problem = handler.handleOptimisticLock(new OptimisticLockingFailureException("stale version"));
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+        assertThat(problem.getTitle()).isEqualTo("Data conflict");
     }
 }

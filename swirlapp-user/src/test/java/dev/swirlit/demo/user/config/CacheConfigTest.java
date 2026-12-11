@@ -1,5 +1,7 @@
 package dev.swirlit.demo.user.config;
 
+import java.util.Set;
+
 import dev.swirlit.demo.user.domain.User;
 import dev.swirlit.demo.common.cache.FailOpenCacheErrorHandler;
 import org.junit.jupiter.api.Test;
@@ -9,6 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 class CacheConfigTest {
@@ -44,6 +47,7 @@ class CacheConfigTest {
                 mock(RedisConnectionFactory.class), JsonMapper.builder().build(), ""));
         manager.initializeCaches();
 
-        assertEquals(java.util.Set.of("users"), java.util.Set.copyOf(manager.getCacheNames()));
+        assertEquals(Set.of("users"), Set.copyOf(manager.getCacheNames()));
+        assertTrue(manager.isTransactionAware());
     }
 }

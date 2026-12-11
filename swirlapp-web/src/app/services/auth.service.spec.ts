@@ -43,17 +43,17 @@ describe('AuthService', () => {
         expect(oauthServiceSpy.configure).not.toHaveBeenCalled();
     });
 
-    it('should call initCodeFlow on login', () => {
+    it('should not call initCodeFlow when authentication is disabled locally', () => {
         service.login();
         expect(oauthServiceSpy.initCodeFlow).not.toHaveBeenCalled();
     });
 
-    it('should call logOut on logout', () => {
+    it('should not call logOut when authentication is disabled locally', () => {
         service.logout();
         expect(oauthServiceSpy.logOut).not.toHaveBeenCalled();
     });
 
-    it('should return token from oauthService', () => {
+    it('should return an empty token when authentication is disabled locally', () => {
         expect(service.getToken()).toBe('');
     });
 

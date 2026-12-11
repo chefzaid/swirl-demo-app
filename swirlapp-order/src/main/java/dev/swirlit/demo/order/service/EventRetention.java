@@ -41,14 +41,27 @@ public class EventRetention {
             OutboxEventRepository outboxEventRepository,
             ProcessedEventRepository processedEventRepository,
             TransactionTemplate transactionTemplate,
-            @Value("${app.messaging.event-retention:7d}") Duration retention,
+            @Value("${app.messaging.event-retention:21d}") Duration retention,
+            @Value("${app.messaging.dead-letter-retention:14d}") Duration deadLetterRetention,
             @Value("${app.messaging.event-retention-dry-run:false}") boolean dryRun) {
-        this(outboxEventRepository, processedEventRepository, transactionTemplate, retention, dryRun,
-                Clock.systemUTC());
+        this(outboxEventRepository, processedEventRepository, transactionTemplate, retention, deadLetterRetention,
+                dryRun, Clock.systemUTC());
     }
 
     EventRetention(OutboxEventRepository outboxEventRepository, ProcessedEventRepository processedEventRepository,
             TransactionTemplate transactionTemplate, Duration retention, boolean dryRun, Clock clock) {
+        this(outboxEventRepository, processedEventRepository, transactionTemplate, retention, Duration.ZERO,
+                dryRun, clock);
+    }
+
+    EventRetention(OutboxEventRepository outboxEventRepository, ProcessedEventRepository processedEventRepository,
+            TransactionTemplate transactionTemplate, Duration retention, Duration deadLetterRetention,
+            boolean dryRun, Clock clock) {
+        if (retention.compareTo(deadLetterRetention) <= 0) {
+            throw new IllegalArgumentException(
+                    "app.messaging.event-retention (%s) must exceed app.messaging.dead-letter-retention (%s)"
+                            .formatted(retention, deadLetterRetention));
+        }
         this.outboxEventRepository = outboxEventRepository;
         this.processedEventRepository = processedEventRepository;
         this.transactionTemplate = transactionTemplate;

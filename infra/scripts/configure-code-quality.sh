@@ -189,18 +189,31 @@ existing_alm_key="$(jq -r --arg key "$SONAR_ALM_KEY" --arg url "$GITLAB_URL/api/
   '[.almSettings[]? | select(.key==$key or (.alm=="gitlab" and .url==$url))][0].key // empty' \
   "$work_dir/alm-settings.json")"
 if [[ -n "$existing_alm_key" ]]; then
+  SONAR_GITLAB_TOKEN="$sonar_gitlab_token" jq -rn \
+    --arg key "$existing_alm_key" --arg newKey "$SONAR_ALM_KEY" --arg url "$GITLAB_URL/api/v4" \
+    '"key=\($key|@uri)&newKey=\($newKey|@uri)&personalAccessToken=\(env.SONAR_GITLAB_TOKEN|@uri)&url=\($url|@uri)"' \
+    > "$work_dir/alm-gitlab.form"
   sonar_api POST 'api/alm_settings/update_gitlab' \
-    --form-string "key=$existing_alm_key" --form-string "newKey=$SONAR_ALM_KEY" \
-    --form-string "personalAccessToken=$sonar_gitlab_token" \
-    --form-string "url=$GITLAB_URL/api/v4" >/dev/null
+    --header 'Content-Type: application/x-www-form-urlencoded' \
+    --data-binary "@$work_dir/alm-gitlab.form" >/dev/null
 else
-  sonar_api POST 'api/alm_settings/create_gitlab' --form-string "key=$SONAR_ALM_KEY" \
-    --form-string "personalAccessToken=$sonar_gitlab_token" \
-    --form-string "url=$GITLAB_URL/api/v4" >/dev/null
+  SONAR_GITLAB_TOKEN="$sonar_gitlab_token" jq -rn \
+    --arg key "$SONAR_ALM_KEY" --arg url "$GITLAB_URL/api/v4" \
+    '"key=\($key|@uri)&personalAccessToken=\(env.SONAR_GITLAB_TOKEN|@uri)&url=\($url|@uri)"' \
+    > "$work_dir/alm-gitlab.form"
+  sonar_api POST 'api/alm_settings/create_gitlab' \
+    --header 'Content-Type: application/x-www-form-urlencoded' \
+    --data-binary "@$work_dir/alm-gitlab.form" >/dev/null
 fi
+rm -f -- "$work_dir/alm-gitlab.form"
 info 'SonarQube GitLab ALM setting reconciled'
-sonar_api POST 'api/alm_integrations/set_pat' --form-string "almSetting=$SONAR_ALM_KEY" \
-  --form-string "pat=$sonar_gitlab_token" --form-string 'username=admin' >/dev/null
+SONAR_GITLAB_TOKEN="$sonar_gitlab_token" jq -rn --arg almSetting "$SONAR_ALM_KEY" \
+  '"almSetting=\($almSetting|@uri)&pat=\(env.SONAR_GITLAB_TOKEN|@uri)&username=admin"' \
+  > "$work_dir/alm-pat.form"
+sonar_api POST 'api/alm_integrations/set_pat' \
+  --header 'Content-Type: application/x-www-form-urlencoded' \
+  --data-binary "@$work_dir/alm-pat.form" >/dev/null
+rm -f -- "$work_dir/alm-pat.form"
 info 'SonarQube user-level GitLab credential reconciled'
 sonar_api GET 'api/alm_integrations/search_gitlab_repos' --get \
   --data-urlencode "almSetting=$SONAR_ALM_KEY" --data-urlencode "projectName=$APP_NAME" \
@@ -252,13 +265,17 @@ sonar_project_token="$(jq -er '.token' "$work_dir/analysis-token.json")"
 variable_status="$(curl --config "$gitlab_config" --silent --output "$work_dir/variable.json" \
   --write-out '%{http_code}' "$GITLAB_URL/api/v4/projects/$project_id/variables/SONAR_TOKEN")"
 if [[ "$variable_status" == 200 ]]; then
+  SONAR_PROJECT_TOKEN="$sonar_project_token" jq -n \
+    '{value:env.SONAR_PROJECT_TOKEN,masked:true,protected:true,raw:true}' > "$work_dir/sonar-variable.json"
   gitlab_api PUT "projects/$project_id/variables/SONAR_TOKEN" \
-    --form-string "value=$sonar_project_token" --form-string 'masked=true' \
-    --form-string 'protected=false' --form-string 'raw=true' >/dev/null
+    --header 'Content-Type: application/json' --data-binary "@$work_dir/sonar-variable.json" >/dev/null
+  rm -f -- "$work_dir/sonar-variable.json"
 elif [[ "$variable_status" == 404 ]]; then
-  gitlab_api POST "projects/$project_id/variables" --form-string 'key=SONAR_TOKEN' \
-    --form-string "value=$sonar_project_token" --form-string 'masked=true' \
-    --form-string 'protected=false' --form-string 'raw=true' >/dev/null
+  SONAR_PROJECT_TOKEN="$sonar_project_token" jq -n \
+    '{key:"SONAR_TOKEN",value:env.SONAR_PROJECT_TOKEN,masked:true,protected:true,raw:true}' > "$work_dir/sonar-variable.json"
+  gitlab_api POST "projects/$project_id/variables" \
+    --header 'Content-Type: application/json' --data-binary "@$work_dir/sonar-variable.json" >/dev/null
+  rm -f -- "$work_dir/sonar-variable.json"
 else
   cat "$work_dir/variable.json" >&2
   fail "Unable to inspect SONAR_TOKEN (HTTP $variable_status)"

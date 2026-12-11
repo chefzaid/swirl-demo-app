@@ -21,10 +21,10 @@ services:
       JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://keycloak:8080/auth/realms/swirl-demo-app}
       JWT_JWK_SET_URI: ${JWT_JWK_SET_URI:-http://keycloak:8080/auth/realms/swirl-demo-app/protocol/openid-connect/certs}
     ports:
-      - "4200:4200"
-      - "8080:8080"
-      - "8081:8081"
-      - "8082:8082"
+      - "127.0.0.1:4200:4200"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:8082:8082"
     command: sleep infinity
 
   kafka:
@@ -45,7 +45,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
     ports:
-      - "29092:29092"
+      - "127.0.0.1:29092:29092"
     volumes:
       - kafka-data:/var/lib/kafka/data
 
@@ -54,7 +54,7 @@ services:
     profiles: ["local-infra"]
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis-data:/data
 
@@ -67,7 +67,7 @@ services:
       POSTGRES_USER: ${DB_USERNAME:-devuser}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-devpass}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
 
@@ -82,9 +82,9 @@ services:
       KC_HTTP_RELATIVE_PATH: /auth
       KC_HOSTNAME: http://localhost:8180/auth
     volumes:
-      - ../infra/keycloak/swirl-demo-app-realm.json:/opt/keycloak/data/import/swirl-demo-app-realm.json:ro
+      - ../infra/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
     ports:
-      - "8180:8080"
+      - "127.0.0.1:8180:8080"
     depends_on:
       - postgres
 

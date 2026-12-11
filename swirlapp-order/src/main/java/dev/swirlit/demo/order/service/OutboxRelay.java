@@ -12,6 +12,7 @@ import java.util.concurrent.TimeoutException;
 
 import dev.swirlit.demo.common.event.EventIds;
 import dev.swirlit.demo.common.event.OrderEvent;
+import dev.swirlit.demo.common.util.Constants;
 import dev.swirlit.demo.order.domain.OutboxEvent;
 import dev.swirlit.demo.order.repository.OutboxEventRepository;
 
@@ -47,6 +48,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnProperty(name = "app.messaging.enabled", havingValue = "true")
 public class OutboxRelay {
 
+    static final int DEFAULT_MAX_ATTEMPTS = 10;
     private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
     private static final Duration SEND_TIMEOUT = Duration.ofSeconds(10);
 
@@ -55,6 +57,8 @@ public class OutboxRelay {
     private final JsonMapper jsonMapper;
     private final TransactionTemplate transactionTemplate;
     private final int batchSize;
+    private final int maxAttempts;
+    private final String expectedTopic;
     private final Clock clock;
     private final Counter published;
     private final Counter failed;
@@ -70,20 +74,31 @@ public class OutboxRelay {
             MeterRegistry meterRegistry,
             ObjectProvider<Tracer> tracer,
             ObjectProvider<Propagator> propagator,
-            @Value("${app.messaging.outbox.batch-size:100}") int batchSize) {
+            @Value("${app.messaging.outbox.batch-size:100}") int batchSize,
+            @Value("${app.messaging.outbox.max-attempts:" + DEFAULT_MAX_ATTEMPTS + "}") int maxAttempts,
+            @Value("${app.messaging.topics.order:" + Constants.ORDER_TOPIC + "}") String expectedTopic) {
         this(outboxEventRepository, kafkaTemplate, jsonMapper, transactionTemplate, meterRegistry, batchSize,
-                Clock.systemUTC(), tracer.getIfAvailable(() -> Tracer.NOOP),
+                maxAttempts, expectedTopic, Clock.systemUTC(), tracer.getIfAvailable(() -> Tracer.NOOP),
                 propagator.getIfAvailable(() -> Propagator.NOOP));
     }
 
     OutboxRelay(OutboxEventRepository outboxEventRepository, KafkaTemplate<Object, Object> kafkaTemplate,
             JsonMapper jsonMapper, TransactionTemplate transactionTemplate, MeterRegistry meterRegistry,
             int batchSize, Clock clock, Tracer tracer, Propagator propagator) {
+        this(outboxEventRepository, kafkaTemplate, jsonMapper, transactionTemplate, meterRegistry, batchSize,
+                DEFAULT_MAX_ATTEMPTS, Constants.ORDER_TOPIC, clock, tracer, propagator);
+    }
+
+    OutboxRelay(OutboxEventRepository outboxEventRepository, KafkaTemplate<Object, Object> kafkaTemplate,
+            JsonMapper jsonMapper, TransactionTemplate transactionTemplate, MeterRegistry meterRegistry,
+            int batchSize, int maxAttempts, String expectedTopic, Clock clock, Tracer tracer, Propagator propagator) {
         this.outboxEventRepository = outboxEventRepository;
         this.kafkaTemplate = kafkaTemplate;
         this.jsonMapper = jsonMapper;
         this.transactionTemplate = transactionTemplate;
         this.batchSize = batchSize;
+        this.maxAttempts = maxAttempts;
+        this.expectedTopic = expectedTopic;
         this.clock = clock;
         this.tracer = tracer;
         this.propagator = propagator;
@@ -93,13 +108,16 @@ public class OutboxRelay {
                 .register(meterRegistry);
         Gauge.builder("swirl.outbox.pending", outboxEventRepository, OutboxEventRepository::countByPublishedAtIsNull)
                 .description("Outbox events not yet published").register(meterRegistry);
+        Gauge.builder("swirl.outbox.parked", outboxEventRepository,
+                        repo -> repo.countByPublishedAtIsNullAndAttemptsGreaterThanEqual(maxAttempts))
+                .description("Outbox events parked after reaching the attempt cap").register(meterRegistry);
     }
 
     /** Publishes one batch per poll; returns how many events Kafka acknowledged. */
     @Scheduled(fixedDelayString = "${app.messaging.outbox.poll-interval:1s}")
     public int publishPending() {
         Integer count = transactionTemplate.execute(status -> publish(
-                outboxEventRepository.lockUnpublished(Limit.of(batchSize))));
+                outboxEventRepository.lockUnpublished(maxAttempts, Limit.of(batchSize))));
         return count == null ? 0 : count;
     }
 
@@ -138,6 +156,10 @@ public class OutboxRelay {
 
     private CompletableFuture<SendResult<Object, Object>> sendRecord(OutboxEvent event) {
         try {
+            if (!expectedTopic.equals(event.getTopic())) {
+                return CompletableFuture.failedFuture(new IllegalArgumentException(
+                        "Outbox row %d targets unexpected topic %s".formatted(event.getId(), event.getTopic())));
+            }
             OrderEvent payload = jsonMapper.readValue(event.getPayload(), OrderEvent.class);
             ProducerRecord<Object, Object> record = new ProducerRecord<>(event.getTopic(), event.getKey(), payload);
             EventIds.write(record.headers(), EventIds.ofOutboxRow(event.getId()));

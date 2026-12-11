@@ -150,7 +150,7 @@ Implemented security behavior:
 - production H2 console disabled and not security-allowlisted
 - CSRF disabled for stateless bearer-token APIs
 - narrow CORS configuration
-- HTTPS redirect and TLS termination at Traefik Ingress
+- TLS termination at Traefik Ingress and HSTS on HTTPS SPA responses
 - [opt-in per-visitor throttling at Traefik](security.md#edge-throttling), set per environment; bot challenges stay with the Cloudflare zone ([Bot Protection](security.md#bot-protection))
 - default Spring security headers, with frame embedding relaxed only for the local H2 console
 - public ingress removed for Actuator; Prometheus scrapes cluster services through NetworkPolicy

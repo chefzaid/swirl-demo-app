@@ -3,13 +3,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-compose=(docker compose -f .devcontainer/docker-compose.yml)
-kafka=("${compose[@]}" exec -T kafka /opt/kafka/bin)
+compose=(docker compose -f .devcontainer/docker-compose.yml --profile local-infra)
+kafka=("${compose[@]}" exec -T kafka)
 broker=localhost:9092
 topics=(order_topic order_result_topic)
 
 topic_command() {
-  "${kafka[@]}/kafka-topics.sh" --bootstrap-server "$broker" "$@"
+  "${kafka[@]}" /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$broker" "$@"
 }
 
 case "${1:-list}" in
@@ -31,7 +31,7 @@ case "${1:-list}" in
     done
     ;;
   groups)
-    "${kafka[@]}/kafka-consumer-groups.sh" --bootstrap-server "$broker" --list
+    "${kafka[@]}" /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server "$broker" --list
     ;;
   consume)
     topic="${2:-order_topic}"

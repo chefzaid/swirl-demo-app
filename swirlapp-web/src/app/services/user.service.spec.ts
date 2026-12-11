@@ -81,42 +81,45 @@ describe('UserService', () => {
         req.flush(null);
     });
 
-    it('should return server message when available', async () => {
+    it('should return server message when available', () => {
+        let receivedError: unknown;
         service.getAllUsers().subscribe({
             next: () => { throw new Error('expected error'); },
             error: (error) => {
-                expect(error).toBe('backend failure');
-                ;
+                receivedError = error;
             }
         });
 
         const req = http.expectOne('/api/users');
         req.flush({ message: 'backend failure' }, { status: 500, statusText: 'Server Error' });
+        expect(receivedError).toBe('backend failure');
     });
 
-    it('should return a fallback title when problem details omit a message', async () => {
+    it('should return a fallback title when problem details omit a message', () => {
+        let receivedError: unknown;
         service.getAllUsers().subscribe({
             next: () => { throw new Error('expected error'); },
             error: (error) => {
-                expect(error).toBe('Request failed (500)');
-                ;
+                receivedError = error;
             }
         });
 
         const req = http.expectOne('/api/users');
         req.flush({}, { status: 500, statusText: 'Server Error' });
+        expect(receivedError).toBe('Request failed (500)');
     });
 
-    it('should return client-side error message', async () => {
+    it('should return client-side error message', () => {
+        let receivedError: unknown;
         service.getAllUsers().subscribe({
             next: () => { throw new Error('expected error'); },
             error: (error) => {
-                expect(error).toContain('client issue');
-                ;
+                receivedError = error;
             }
         });
 
         const req = http.expectOne('/api/users');
         req.error(new ErrorEvent('NetworkError', { message: 'client issue' }));
+        expect(receivedError).toContain('client issue');
     });
 });

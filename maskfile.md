@@ -22,9 +22,9 @@ use_java_25_if_available
 if [ "$target" = "back" ]; then
   mvn -q -DskipTests install
 elif [ "$target" = "front" ]; then
-  cd swirlapp-web && npm install
+  cd swirlapp-web && npm ci
 else
-  cd swirlapp-web && npm install && cd ..
+  cd swirlapp-web && npm ci && cd ..
   mvn -q -DskipTests install
 fi
 ```
@@ -111,6 +111,7 @@ else
     kill "$USER_PID" 2>/dev/null || true
     exit 1
   fi
+  FRONT_PID=""
   cleanup() {
     for pid in "$USER_PID" "$ORDER_PID" "$FRONT_PID"; do
       if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then

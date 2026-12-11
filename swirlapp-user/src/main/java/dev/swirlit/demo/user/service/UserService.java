@@ -39,12 +39,10 @@ public class UserService {
     @Transactional(readOnly = true)
     @Cacheable(cacheNames = "users", key = "#userId", sync = true)
     public User getUser(Long userId) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new EntityNotFoundException("User %d was not found".formatted(userId)));
+        return findUser(userId);
     }
 
     @Transactional
-    @CacheEvict(cacheNames = "users", allEntries = true)
     public User createUser(CreateUserRequest request) {
         String username = normalize(request.username());
         String email = normalize(request.email());
@@ -61,7 +59,7 @@ public class UserService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = "users", allEntries = true)
+    @CacheEvict(cacheNames = "users", key = "#userId")
     public User updateUser(Long userId, UpdateUserRequest request) {
         User user = findUser(userId);
         String username = normalize(request.username());
@@ -81,7 +79,7 @@ public class UserService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = "users", allEntries = true)
+    @CacheEvict(cacheNames = "users", key = "#userId")
     public void deleteUser(Long userId) {
         userRepository.delete(findUser(userId));
         auditTrail.changed("user.deleted", RESOURCE, userId);

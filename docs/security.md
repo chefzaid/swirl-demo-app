@@ -322,14 +322,14 @@ added for the application is kept.
 
 Traefik Ingress:
 
-- terminates TLS for the configured application hostname
-- forces SSL redirect
+- terminates TLS for the configured application hostname (the platform's Cloudflare/edge configuration handles HTTP-to-HTTPS redirection; no in-cluster `redirectScheme` middleware is installed yet)
 - forwards scheme/host information
 
 Spring uses the framework forwarded-header strategy so secure-request handling and default security headers see the proxied HTTPS scheme.
 
 NGINX serving the SPA adds:
 
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains` when `X-Forwarded-Proto` is `https`
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-Frame-Options: DENY`

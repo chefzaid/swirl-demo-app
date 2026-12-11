@@ -4,9 +4,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -84,7 +86,9 @@ public class DeadLetters {
         List<DeadLetter> found = new ArrayList<>();
         try (Consumer<byte[], byte[]> consumer = consumers.get()) {
             List<TopicPartition> partitions = sourceTopics.stream()
-                    .flatMap(topic -> consumer.partitionsFor(topic + SUFFIX).stream()
+                    .flatMap(topic -> Optional.ofNullable(consumer.partitionsFor(topic + SUFFIX))
+                            .stream()
+                            .flatMap(Collection::stream)
                             .map(info -> new TopicPartition(info.topic(), info.partition())))
                     .toList();
             consumer.assign(partitions);

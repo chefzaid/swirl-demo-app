@@ -21,5 +21,6 @@ export const routes: Routes = [
     loadComponent: () => import('./order/order.component').then(module => module.OrderComponent),
     canActivate: [authGuard]
   },
-  { path: '', redirectTo: '/users', pathMatch: 'full' }
+  { path: '', redirectTo: '/users', pathMatch: 'full' },
+  { path: '**', redirectTo: '/users' }
 ];

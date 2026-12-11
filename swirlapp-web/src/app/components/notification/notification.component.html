@@ -1,13 +1,15 @@
-<div class="notification-container">
+<div class="notification-container" aria-live="polite" aria-atomic="false">
   @for (notification of notifications(); track notification.id) {
     <div
       class="notification"
-      [class]="'notification-' + notification.type">
+      [class]="'notification-' + notification.type"
+      [attr.role]="notification.type === 'error' ? 'alert' : 'status'">
       <div class="notification-content">
-        <span class="notification-icon">{{ getIconForType(notification.type) }}</span>
+        <span class="notification-icon" aria-hidden="true">{{ getIconForType(notification.type) }}</span>
         <span class="notification-message">{{ notification.message }}</span>
       </div>
       <button
+        type="button"
         class="notification-close"
         (click)="removeNotification(notification.id)"
         aria-label="Close notification">

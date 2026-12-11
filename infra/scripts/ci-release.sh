@@ -372,6 +372,7 @@ deploy_release() {
     git checkout --quiet -B "$delivery_branch" "$tip"
     DEPLOY_REVISION="$tip"
     deployment_renderer --verify-live > package-output/deployment.json
+    python3 infra/scripts/check-manifest-policy.py "infra/environments/$DEPLOYMENT_ENVIRONMENT"
     application_name="$(jq -r '.application' package-output/deployment.json)"
     repository_url="$(jq -r '.repository' package-output/deployment.json)"
     verify_application_owner

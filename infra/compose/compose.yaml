@@ -29,7 +29,7 @@ services:
   kafka:
     image: apache/kafka:4.3.1
     ports:
-      - "29092:29092"
+      - "127.0.0.1:29092:29092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -66,7 +66,7 @@ services:
     volumes:
       - ../keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
     ports:
-      - "8180:8080"
+      - "127.0.0.1:8180:8080"
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000"]
       interval: 10s
@@ -138,7 +138,7 @@ services:
       context: ../../swirlapp-web
       dockerfile: Dockerfile
     ports:
-      - "4200:8080"
+      - "127.0.0.1:4200:8080"
     volumes:
       - ./web-runtime-config.json:/usr/share/nginx/html/runtime-config.json:ro
       - ./nginx-proxies.conf:/etc/nginx/swirl-demo-app/proxies.conf:ro

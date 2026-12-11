@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TestBed } from '@angular/core/testing';
 import { NotificationService } from './notification.service';
 
@@ -10,7 +10,12 @@ describe('NotificationService', () => {
         service = TestBed.inject(NotificationService);
     });
 
-    it('should add and remove a notification after duration', async () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('should add and remove a notification after duration', () => {
+        vi.useFakeTimers();
         let notifications: any[] = [];
         service.getNotifications().subscribe(value => (notifications = value));
 
@@ -18,10 +23,8 @@ describe('NotificationService', () => {
         expect(notifications.length).toBe(1);
         const id = notifications[0].id;
 
-        setTimeout(() => {
-            expect(notifications.find(n => n.id === id)).toBeUndefined();
-            ;
-        }, 20);
+        vi.advanceTimersByTime(10);
+        expect(notifications.find(n => n.id === id)).toBeUndefined();
     });
 
     it('should keep notification when duration is zero until manually removed', () => {

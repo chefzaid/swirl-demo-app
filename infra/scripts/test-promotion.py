@@ -23,11 +23,15 @@ copy_base, shared_inventory = DEPLOYMENT.copy_base, DEPLOYMENT.shared_inventory
 
 
 KUBECTL = r'''#!/usr/bin/env python3
-import json,os,pathlib,sys,yaml
+import json,os,pathlib,shutil,subprocess,sys,yaml
 path = pathlib.Path(os.environ['DEPLOYMENT_FIXTURE_STATE'])
 state = json.loads(path.read_text())
 args = [arg for arg in sys.argv[1:] if not arg.startswith('--request-timeout=')]
-if args[:2] == ['get','configmap']:
+if args and args[0] == 'kustomize':
+    real = os.environ.get('REAL_KUBECTL') or shutil.which('kubectl', path=os.pathsep.join(
+        p for p in os.environ.get('PATH', '').split(os.pathsep) if p != str(pathlib.Path(__file__).parent)))
+    sys.exit(subprocess.run([real, *sys.argv[1:]]).returncode)
+elif args[:2] == ['get','configmap']:
     print(json.dumps({'data': {'environments.json': json.dumps(state['inventory'])}}))
 elif args[:2] == ['get','application']:
     app = state.get('applications', {}).get(args[2])
@@ -56,6 +60,7 @@ class PromotionTests(unittest.TestCase):
         fixture = self.fixture
         copy_base(fixture.work)
         shutil.copy2(ROOT / "infra/scripts/render-deployment.py", fixture.work / "infra/scripts/render-deployment.py")
+        shutil.copy2(ROOT / "infra/scripts/check-manifest-policy.py", fixture.work / "infra/scripts/check-manifest-policy.py")
         fixture.write("infra/deployment-environments.json", json.dumps(INVENTORY))
         fixture.git("add", ".")
         fixture.git("commit", "-qm", "Configure central deployment inventory")

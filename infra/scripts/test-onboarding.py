@@ -66,7 +66,8 @@ def job_rule(job, variables):
     rules = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())[job]["rules"]
     known = {name: "" for rule in rules for name in re.findall(r"\$([A-Z_]+)", rule["if"])}
     for rule in rules:
-        result = subprocess.run(["bash", "-c", "[[ " + rule["if"] + " ]]"],
+        expr = re.sub(r"=~\s*/((?:\\/|[^/])+)/", lambda m: "=~ " + m.group(1).replace(r"\/", "/"), rule["if"])
+        result = subprocess.run(["bash", "-c", "[[ " + expr + " ]]"],
                                 env={**os.environ, **known, **variables}, capture_output=True)
         if result.returncode == 0:
             return rule.get("when", "on_success")
@@ -338,6 +339,11 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(job_rule("01-release", commit), "never")
         self.assertEqual(job_rule("01-publish", push), "absent")
         self.assertEqual(job_rule("02-deploy-uat", push), "absent")
+        dependabot = {**push, "CI_COMMIT_BRANCH": "dependabot/maven/org.example-1.2.3"}
+        self.assertEqual(job_rule("01-build", dependabot), "on_success")
+        self.assertEqual(job_rule("02-test", dependabot), "on_success")
+        self.assertEqual(job_rule("01-snapshot", dependabot), "never")
+        self.assertEqual(job_rule("02-deploy", dependabot), "never")
         trunk = {**push, "CI_COMMIT_BRANCH": "trunk"}
         self.assertEqual(job_rule("01-publish", trunk), "manual")
         self.assertEqual(job_rule("02-deploy-uat", trunk), "on_success")

@@ -23,10 +23,12 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))
-    @Query("select e from OutboxEvent e where e.publishedAt is null order by e.id")
-    List<OutboxEvent> lockUnpublished(Limit limit);
+    @Query("select e from OutboxEvent e where e.publishedAt is null and e.attempts < :maxAttempts order by e.id")
+    List<OutboxEvent> lockUnpublished(int maxAttempts, Limit limit);
 
     long countByPublishedAtIsNull();
+
+    long countByPublishedAtIsNullAndAttemptsGreaterThanEqual(int maxAttempts);
 
     @Modifying
     @Query("delete from OutboxEvent e where e.publishedAt < :cutoff")

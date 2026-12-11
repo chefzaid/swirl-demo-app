@@ -259,11 +259,11 @@ Application pins the generated runtime commit. Retrying a published snapshot
 reuses its recorded digests; a stale pipeline cannot replace a newer integration
 deployment.
 
-Onboarding gives Swirl Demo App dedicated project runners. Branch jobs can update only
-the integration Application; a protected runner handles release delivery.
-Kubernetes admission checks keep each Application bound to its assigned project,
-repository and target. Shared instance runners are disabled for this project;
-other applications keep their existing runner configuration.
+Onboarding gives Swirl Demo App dedicated runner tags (`swirl-cloud-application-int`,
+`-release`, `-uat`, `-prod`) alongside the cluster's shared instance runner.
+Branch jobs can update only the integration Application; a release-tagged runner
+handles release delivery, and Kubernetes admission checks keep each Application
+bound to its assigned project, repository and target.
 
 ### Promote prod from a command line
 

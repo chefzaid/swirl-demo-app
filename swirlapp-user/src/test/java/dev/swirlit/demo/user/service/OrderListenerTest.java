@@ -2,6 +2,7 @@ package dev.swirlit.demo.user.service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import dev.swirlit.demo.common.domain.OrderStatus;
@@ -9,7 +10,7 @@ import dev.swirlit.demo.common.event.EventIds;
 import dev.swirlit.demo.common.event.OrderEvent;
 import dev.swirlit.demo.common.util.Constants;
 import dev.swirlit.demo.user.domain.User;
-import jakarta.persistence.EntityNotFoundException;
+import dev.swirlit.demo.user.repository.UserRepository;
 
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.header.Header;
@@ -34,7 +35,7 @@ import static org.mockito.Mockito.when;
 class OrderListenerTest {
 
     @Mock
-    private UserService userService;
+    private UserRepository userRepository;
     @Mock
     private NotificationService notificationService;
     @Mock
@@ -49,7 +50,7 @@ class OrderListenerTest {
     @Test
     void consumeApprovesKnownUser() {
         User user = new User("Ada Lovelace", "ada", "ada@example.test");
-        when(userService.getUser(1L)).thenReturn(user);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         OrderEvent input = event(10L, 1L);
         successfulPublish();
 
@@ -61,7 +62,7 @@ class OrderListenerTest {
 
     @Test
     void consumeRejectsMissingUser() {
-        when(userService.getUser(2L)).thenThrow(new EntityNotFoundException("missing"));
+        when(userRepository.findById(2L)).thenReturn(Optional.empty());
         successfulPublish();
 
         orderListener.consume(event(11L, 2L), null);
@@ -76,13 +77,27 @@ class OrderListenerTest {
 
         assertThrows(IllegalArgumentException.class, () -> orderListener.consume(future, null));
 
-        verifyNoInteractions(userService);
+        verifyNoInteractions(userRepository, notificationService);
+        verify(kafkaTemplate, never()).send(any(ProducerRecord.class));
+    }
+
+    @Test
+    void consumeRefusesMissingIdentifiersBeforeLookingUpTheUser() {
+        assertThrows(IllegalArgumentException.class, () -> orderListener.consume(null, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> orderListener.consume(new OrderEvent(null, 1L, 1001L, null, OrderStatus.PENDING, Instant.now()), null));
+        assertThrows(IllegalArgumentException.class,
+                () -> orderListener.consume(new OrderEvent(10L, null, 1001L, null, OrderStatus.PENDING, Instant.now()), null));
+        assertThrows(IllegalArgumentException.class,
+                () -> orderListener.consume(new OrderEvent(10L, 1L, null, null, OrderStatus.PENDING, Instant.now()), null));
+
+        verifyNoInteractions(userRepository, notificationService);
         verify(kafkaTemplate, never()).send(any(ProducerRecord.class));
     }
 
     @Test
     void consumeRetriesProcessingFailureInsteadOfRejectingOrder() {
-        when(userService.getUser(3L)).thenThrow(new IllegalStateException("boom"));
+        when(userRepository.findById(3L)).thenThrow(new IllegalStateException("boom"));
 
         assertThrows(IllegalStateException.class, () -> orderListener.consume(event(12L, 3L), null));
 
@@ -92,7 +107,7 @@ class OrderListenerTest {
     @Test
     void publishesResultOnlyToSelectedEnvironment() {
         orderListener = listener("swirl-demo-app.int.order_result_topic");
-        when(userService.getUser(1L)).thenReturn(new User("Ada", "ada", "ada@example.test"));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(new User("Ada", "ada", "ada@example.test")));
         successfulPublish();
         orderListener.consume(event(10L, 1L), null);
         assertEquals("swirl-demo-app.int.order_result_topic", publishedRecord().topic());
@@ -100,7 +115,7 @@ class OrderListenerTest {
 
     @Test
     void resultsCarryAnIdDerivedFromTheRequestSoRepeatsAreRecognised() {
-        when(userService.getUser(1L)).thenReturn(new User("Ada", "ada", "ada@example.test"));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(new User("Ada", "ada", "ada@example.test")));
         successfulPublish();
 
         orderListener.consume(event(10L, 1L), "order-outbox-5".getBytes(StandardCharsets.UTF_8));
@@ -111,7 +126,7 @@ class OrderListenerTest {
 
     @Test
     void resultsOfRequestsWithoutAnIdCarryNone() {
-        when(userService.getUser(1L)).thenReturn(new User("Ada", "ada", "ada@example.test"));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(new User("Ada", "ada", "ada@example.test")));
         successfulPublish();
 
         orderListener.consume(event(10L, 1L), null);
@@ -140,7 +155,7 @@ class OrderListenerTest {
     }
 
     private OrderListener listener(String resultTopic) {
-        return new OrderListener(userService, notificationService, kafkaTemplate, resultTopic);
+        return new OrderListener(userRepository, notificationService, kafkaTemplate, resultTopic);
     }
 
     private void successfulPublish() {

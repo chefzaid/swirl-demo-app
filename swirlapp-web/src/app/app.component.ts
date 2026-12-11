@@ -14,7 +14,6 @@ import { Observable } from 'rxjs';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, AsyncPipe, NotificationComponent]
 })
 export class AppComponent {
-  title = 'Swirl Demo App';
   isLoggedIn$: Observable<boolean>;
   readonly apiDocsEnabled = inject(RUNTIME_CONFIG)?.apiDocsEnabled ?? true;
 

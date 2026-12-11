@@ -74,7 +74,7 @@ def write_result(
 
 
 def main() -> int:
-    minimum = float(os.environ.get("COVERAGE_MINIMUM", "80"))
+    minimum = float(os.environ.get("COVERAGE_MINIMUM", "85"))
     output = Path("coverage-policy-junit.xml")
     reports = [Path(argument) for argument in sys.argv[1:]]
     details: list[str] = []

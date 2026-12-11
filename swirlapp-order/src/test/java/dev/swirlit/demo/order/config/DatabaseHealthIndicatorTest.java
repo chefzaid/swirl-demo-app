@@ -1,6 +1,9 @@
 package dev.swirlit.demo.order.config;
 
-import dev.swirlit.demo.order.repository.OrderRepository;
+import java.sql.Connection;
+import java.sql.SQLException;
+import javax.sql.DataSource;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -10,34 +13,48 @@ import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.Status;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DatabaseHealthIndicatorTest {
 
     @Mock
-    private OrderRepository orderRepository;
+    private DataSource dataSource;
+    @Mock
+    private Connection connection;
 
     @InjectMocks
     private DatabaseHealthIndicator databaseHealthIndicator;
 
     @Test
-    void health_shouldReturnUp_whenRepositorySucceeds() {
-        when(orderRepository.count()).thenReturn(5L);
+    void health_shouldReturnUp_whenConnectionIsValid() throws Exception {
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.isValid(2)).thenReturn(true);
 
         Health health = databaseHealthIndicator.health();
 
         assertEquals(Status.UP, health.getStatus());
-        assertEquals(5L, health.getDetails().get("orderCount"));
+        assertFalse(health.getDetails().containsKey("orderCount"));
     }
 
     @Test
-    void health_shouldReturnDown_whenRepositoryThrows() {
-        when(orderRepository.count()).thenThrow(new RuntimeException("DB error"));
+    void health_shouldReturnDown_whenConnectionIsInvalid() throws Exception {
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.isValid(2)).thenReturn(false);
 
         Health health = databaseHealthIndicator.health();
 
         assertEquals(Status.DOWN, health.getStatus());
-        assertEquals("DB error", health.getDetails().get("error"));
+    }
+
+    @Test
+    void health_shouldReturnDownWithClassNameOnly_whenDataSourceThrows() throws Exception {
+        when(dataSource.getConnection()).thenThrow(new SQLException("sensitive internal host details"));
+
+        Health health = databaseHealthIndicator.health();
+
+        assertEquals(Status.DOWN, health.getStatus());
+        assertEquals("SQLException", health.getDetails().get("error"));
     }
 }

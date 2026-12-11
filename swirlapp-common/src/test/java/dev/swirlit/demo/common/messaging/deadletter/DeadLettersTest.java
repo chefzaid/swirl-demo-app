@@ -25,6 +25,7 @@ import org.springframework.kafka.support.KafkaHeaders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -65,8 +66,7 @@ class DeadLettersTest {
         List<DeadLetter> newest = deadLetters.newest(2);
 
         assertThat(newest).extracting(DeadLetter::topic, DeadLetter::offset)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(ORDERS_DLT, 2L),
-                        org.assertj.core.groups.Tuple.tuple(RESULTS_DLT, 0L));
+                .containsExactly(tuple(ORDERS_DLT, 2L), tuple(RESULTS_DLT, 0L));
         DeadLetter first = newest.getFirst();
         assertThat(first.originalTopic()).isEqualTo("order_topic");
         assertThat(first.key()).isEqualTo("42");
@@ -94,6 +94,14 @@ class DeadLettersTest {
         assertThat(record.headers().lastHeader(KafkaHeaders.DLT_EXCEPTION_FQCN)).isNull();
         assertThat(replayed.offset()).isEqualTo(1L);
         verify(auditTrail).changed("dead-letter.replayed", "kafka-record", "order_topic.DLT-0@1");
+    }
+
+    @Test
+    void newestIgnoresDeadLetterTopicsMissingFromBrokerMetadata() {
+        MockConsumer<byte[], byte[]> emptyConsumer = new MockConsumer<>("earliest");
+        var service = new DeadLetters(() -> emptyConsumer, producer, List.of("missing_topic"), auditTrail);
+
+        assertThat(service.newest(10)).isEmpty();
     }
 
     @Test

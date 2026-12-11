@@ -52,7 +52,7 @@ class OutboxRelayTest {
     void publishesPendingEventsAndMarksThemPublished() {
         OutboxEvent first = outboxEvent(7L);
         OutboxEvent second = outboxEvent(8L);
-        when(repository.lockUnpublished(Limit.of(50))).thenReturn(List.of(first, second));
+        when(repository.lockUnpublished(OutboxRelay.DEFAULT_MAX_ATTEMPTS, Limit.of(50))).thenReturn(List.of(first, second));
         when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(acknowledged());
 
         assertThat(relay.publishPending()).isEqualTo(2);
@@ -70,7 +70,7 @@ class OutboxRelayTest {
     void keepsEventsPendingWhenKafkaRejectsThem() {
         OutboxEvent rejected = outboxEvent(7L);
         OutboxEvent accepted = outboxEvent(8L);
-        when(repository.lockUnpublished(Limit.of(50))).thenReturn(List.of(rejected, accepted));
+        when(repository.lockUnpublished(OutboxRelay.DEFAULT_MAX_ATTEMPTS, Limit.of(50))).thenReturn(List.of(rejected, accepted));
         when(kafkaTemplate.send(any(ProducerRecord.class)))
                 .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("broker unavailable")))
                 .thenReturn(acknowledged());
@@ -87,7 +87,7 @@ class OutboxRelayTest {
     void anUnreadablePayloadStaysPendingInsteadOfBlockingTheBatch() {
         OutboxEvent corrupt = persisted(new OutboxEvent("order_topic", "9", "{not json", NOW), 9L);
         OutboxEvent valid = outboxEvent(10L);
-        when(repository.lockUnpublished(Limit.of(50))).thenReturn(List.of(corrupt, valid));
+        when(repository.lockUnpublished(OutboxRelay.DEFAULT_MAX_ATTEMPTS, Limit.of(50))).thenReturn(List.of(corrupt, valid));
         when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(acknowledged());
 
         assertThat(relay.publishPending()).isEqualTo(1);
@@ -97,7 +97,7 @@ class OutboxRelayTest {
     @Test
     void eachRecordCarriesTheIdOfItsOutboxRowSoRepublishedCopiesShareIt() {
         OutboxEvent event = persisted(outboxEvent(7L), 41L);
-        when(repository.lockUnpublished(Limit.of(50))).thenReturn(List.of(event));
+        when(repository.lockUnpublished(OutboxRelay.DEFAULT_MAX_ATTEMPTS, Limit.of(50))).thenReturn(List.of(event));
         when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(acknowledged());
 
         relay.publishPending();
@@ -109,10 +109,25 @@ class OutboxRelayTest {
     }
 
     @Test
-    void exportsThePendingBacklog() {
+    void rejectsOutboxRowsTargetingAnUnexpectedTopic() {
+        OutboxEvent wrongTopic = persisted(
+                new OutboxEvent("other_topic", "11", JSON.writeValueAsString(event(11L)), NOW), 11L);
+        when(repository.lockUnpublished(OutboxRelay.DEFAULT_MAX_ATTEMPTS, Limit.of(50))).thenReturn(List.of(wrongTopic));
+
+        assertThat(relay.publishPending()).isZero();
+        assertThat(wrongTopic.getPublishedAt()).isNull();
+        assertThat(wrongTopic.getAttempts()).isEqualTo(1);
+        assertThat(registry.counter("swirl.outbox.failed").count()).isEqualTo(1);
+    }
+
+    @Test
+    void exportsThePendingAndParkedBacklogs() {
         when(repository.countByPublishedAtIsNull()).thenReturn(4L);
+        when(repository.countByPublishedAtIsNullAndAttemptsGreaterThanEqual(OutboxRelay.DEFAULT_MAX_ATTEMPTS))
+                .thenReturn(2L);
 
         assertThat(registry.get("swirl.outbox.pending").gauge().value()).isEqualTo(4);
+        assertThat(registry.get("swirl.outbox.parked").gauge().value()).isEqualTo(2);
     }
 
     private static OutboxEvent outboxEvent(long orderId) {

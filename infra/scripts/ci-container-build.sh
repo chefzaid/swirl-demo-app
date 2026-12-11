@@ -72,8 +72,12 @@ build_image() {
     options+=(--destination "$repository:$image_tag")
   fi
   if [[ "$mode" == publish ]]; then
-    options+=(--cache=true --cache-repo "$repository/cache" --cache-ttl=720h
-      --digest-file "$repository_root/package-output/image-digests/$name")
+    if [[ "$APP_VERSION" == snapshot-* ]]; then
+      options+=(--cache=true --cache-repo "$repository/snapshot-cache" --cache-ttl=720h)
+    else
+      options+=(--cache=false)
+    fi
+    options+=(--digest-file "$repository_root/package-output/image-digests/$name")
   else
     options+=("${kaniko_options[@]}")
   fi

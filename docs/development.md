@@ -272,7 +272,7 @@ Both services deliberately use parallel configuration shapes. When changing a sh
 ## Frontend Configuration
 
 `environment.ts` disables authentication for `npm start`; `environment.prod.ts`
-enables it for production and UAT builds. Neither file contains an installation
+enables it for production builds. Neither file contains an installation
 domain or realm. Both use relative `/api` URLs.
 
 Authenticated builds load public identity settings from `/runtime-config.json`
@@ -290,7 +290,6 @@ Frontend scripts:
 cd swirlapp-web
 npm start
 npm run build
-npm run build:uat
 npm run build-prod
 npm test
 npm run test:coverage

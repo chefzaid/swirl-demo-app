@@ -37,13 +37,16 @@ class KafkaReliabilityConfigTest {
     @Test
     void topicsAndDeadLettersStayInTheSelectedEnvironment() {
         var topics = new KafkaReliabilityConfig().applicationTopics("swirl-demo-app.int.order_topic",
-                "swirl-demo-app.int.order_result_topic", Duration.ofDays(14));
+                "swirl-demo-app.int.order_result_topic", Duration.ofDays(7), Duration.ofDays(14));
         Collection<NewTopic> declared = ReflectionTestUtils.invokeMethod(topics, "getNewTopics");
         assertEquals(Set.of("swirl-demo-app.int.order_topic", "swirl-demo-app.int.order_result_topic",
                 "swirl-demo-app.int.order_topic.DLT", "swirl-demo-app.int.order_result_topic.DLT"),
                 declared.stream().map(NewTopic::name).collect(Collectors.toSet()));
-        assertEquals(Map.of("swirl-demo-app.int.order_topic.DLT", "1209600000",
-                "swirl-demo-app.int.order_result_topic.DLT", "1209600000"),
+        assertEquals(Map.of(
+                        "swirl-demo-app.int.order_topic", "604800000",
+                        "swirl-demo-app.int.order_result_topic", "604800000",
+                        "swirl-demo-app.int.order_topic.DLT", "1209600000",
+                        "swirl-demo-app.int.order_result_topic.DLT", "1209600000"),
                 declared.stream().filter(topic -> topic.configs() != null && !topic.configs().isEmpty())
                         .collect(Collectors.toMap(NewTopic::name, topic -> topic.configs().get("retention.ms"))));
     }

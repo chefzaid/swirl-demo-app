@@ -14,8 +14,9 @@
 .login-card { position: relative; padding: clamp(28px, 4vw, 44px); background: #fffef9; border: 1px solid rgb(255 255 255 / .5); border-radius: 28px; box-shadow: 0 35px 90px rgb(0 0 0 / .32); }
 .login-card::before { position: absolute; width: 62px; height: 5px; top: 0; left: 44px; content: ""; background: var(--coral); border-radius: 0 0 5px 5px; }
 .card-topline { display: flex; align-items: center; justify-content: space-between; margin-bottom: 38px; }
+.login-card svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .secure-mark { width: 48px; height: 48px; display: grid; place-items: center; color: var(--mint-dark); background: #e8f8ef; border-radius: 15px; }
-.secure-mark svg { width: 24px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.secure-mark svg { width: 24px; stroke-width: 1.8; }
 .auth-state { display: flex; align-items: center; gap: 8px; color: var(--mint-dark); font-size: 10px; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; }
 .auth-state i { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
 .auth-state.auth-error { color: #b64d3c; }
@@ -24,11 +25,12 @@
 .card-copy { margin: 18px 0 27px; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .sso-button { width: 100%; min-height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 21px; color: var(--ink); background: var(--mint); border: 0; border-radius: 14px; box-shadow: 0 13px 28px rgb(39 161 125 / .19); font-weight: 850; cursor: pointer; transition: transform .2s, box-shadow .2s, background .2s; }
 .sso-button:hover { transform: translateY(-2px); background: #8befc2; box-shadow: 0 17px 34px rgb(39 161 125 / .26); }
-.sso-button:disabled { color: #4d625c; background: #dfe8e2; box-shadow: none; cursor: wait; transform: none; }
-.sso-button svg { width: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+.sso-button:disabled { color: #4d625c; background: #dfe8e2; box-shadow: none; cursor: not-allowed; transform: none; }
+.sso-button.is-loading:disabled { cursor: wait; }
+.sso-button svg { width: 20px; stroke-width: 2; }
 .demo-hint { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 19px 0 0; padding: 13px 14px; color: #536960; background: #f3f3ec; border-radius: 11px; font-size: 11px; }
 .demo-hint code { color: var(--text); font: 800 12px/1 var(--font); }
 .security-note { display: flex; align-items: start; gap: 9px; margin: 22px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
-.security-note svg { flex: 0 0 15px; width: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.security-note svg { flex: 0 0 15px; width: 15px; stroke-width: 1.7; }
 @media (max-width: 900px) { .login-layout { grid-template-columns: 1fr; max-width: 650px; } .login-story h1 { font-size: clamp(52px, 12vw, 78px); } }
 @media (max-width: 540px) { .login-page { padding: 45px 16px 60px; } .platform-flow { grid-template-columns: 1fr; } .flow-item { min-height: 70px; } .login-card { padding: 28px 22px; } .login-card::before { left: 22px; } }

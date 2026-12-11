@@ -402,7 +402,7 @@ variables:
     name: docker.io/library/maven@sha256:a697e2f303fca5675052a656daefab51d845c79e6121a26edbdf8e3e4832ed97
     entrypoint: [""]
   cache:
-    - key: swirl-demo-app-kaniko-executor-v2
+    - key: swirl-demo-app-kaniko-executor-release-v1
       paths:
         - .cache/kaniko/
       policy: pull-push
@@ -484,6 +484,8 @@ variables:
   rules:
     - if: '$RELEASE_VERSION != "" || $SONAR_SCAN_ONLY == "true" || $PLAYWRIGHT_SCHEDULE == "true" || $APP_ONBOARDING == "true" || $DEPLOYMENT_ENVIRONMENT != "int" || $NEW_MAJOR_VERSION != ""'
       when: never
+    - if: '$CI_COMMIT_BRANCH =~ /^dependabot\//'
+      when: never
     - if: '$CI_COMMIT_BRANCH'
 
 02-deploy:
@@ -528,6 +530,8 @@ variables:
     - if: '$PLAYWRIGHT_SCHEDULE == "true"'
       when: never
     - if: '$NEW_MAJOR_VERSION != ""'
+      when: never
+    - if: '$CI_COMMIT_BRANCH =~ /^dependabot\//'
       when: never
     - if: '$CI_COMMIT_BRANCH && $DEPLOYMENT_ENVIRONMENT == "int"'
       variables:

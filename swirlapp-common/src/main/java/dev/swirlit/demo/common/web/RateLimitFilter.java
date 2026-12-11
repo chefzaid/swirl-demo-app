@@ -78,7 +78,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
+        // Read the original URI before ForwardedHeaderFilter applies X-Forwarded-Prefix
+        // so a caller cannot bypass /api/ rate limiting with a spoofed prefix header.
+        String path = unwrap(request).getRequestURI();
         return !enabled
                 || "OPTIONS".equals(request.getMethod())
                 || !path.startsWith("/api/")
@@ -138,11 +140,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         // Spring's ForwardedHeaderFilter hides headers and replaces remoteAddr
         // with the leftmost XFF value. Read only the original socket/header here
         // so an Internet-supplied prefix cannot choose the anonymous rate bucket.
-        HttpServletRequest original = request;
-        while (original instanceof HttpServletRequestWrapper wrapper
-                && wrapper.getRequest() instanceof HttpServletRequest wrapped) {
-            original = wrapped;
-        }
+        HttpServletRequest original = unwrap(request);
         InetAddress direct = literalAddress(original.getRemoteAddr());
         if (direct != null && trustedProxies.stream().anyMatch(subnet -> subnet.contains(direct))) {
             String forwarded = String.join(",", Collections.list(original.getHeaders("X-Forwarded-For")));
@@ -156,6 +154,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
             }
         }
         return "ip:" + (direct == null ? original.getRemoteAddr() : direct.getHostAddress());
+    }
+
+    private static HttpServletRequest unwrap(HttpServletRequest request) {
+        HttpServletRequest original = request;
+        while (original instanceof HttpServletRequestWrapper wrapper
+                && wrapper.getRequest() instanceof HttpServletRequest wrapped) {
+            original = wrapped;
+        }
+        return original;
     }
 
     private static InetAddress literalAddress(String value) {

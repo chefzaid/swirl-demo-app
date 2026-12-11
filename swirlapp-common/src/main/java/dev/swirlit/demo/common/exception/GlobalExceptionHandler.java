@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -96,6 +97,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceConflictException.class)
     ProblemDetail handleResourceConflict(ResourceConflictException exception) {
         return problem(HttpStatus.CONFLICT, "Data conflict", exception.getMessage());
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleOptimisticLock(OptimisticLockingFailureException exception) {
+        log.warn("Concurrent modification conflict: {}", exception.getClass().getSimpleName());
+        return problem(HttpStatus.CONFLICT, "Data conflict",
+                "The record was modified by another request; reload and retry");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

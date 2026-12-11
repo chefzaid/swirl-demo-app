@@ -14,4 +14,3 @@ USER 101:101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chown=101:101 /workspace/dist/swirlapp-web/browser /usr/share/nginx/html
 EXPOSE 8080
-USER 101:101

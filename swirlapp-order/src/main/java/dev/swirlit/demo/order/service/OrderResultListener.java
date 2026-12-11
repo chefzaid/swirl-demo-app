@@ -5,6 +5,7 @@ import java.time.Clock;
 import dev.swirlit.demo.common.domain.OrderStatus;
 import dev.swirlit.demo.common.event.EventIds;
 import dev.swirlit.demo.common.event.OrderEvent;
+import dev.swirlit.demo.common.util.Constants;
 import dev.swirlit.demo.order.domain.ProcessedEvent;
 import dev.swirlit.demo.order.repository.OrderRepository;
 import dev.swirlit.demo.order.repository.ProcessedEventRepository;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderResultListener {
 
+    private static final int MAX_USER_NAME_LENGTH = 120;
     private static final Logger log = LoggerFactory.getLogger(OrderResultListener.class);
     private final OrderRepository orderRepository;
     private final ProcessedEventRepository processedEventRepository;
@@ -51,40 +53,42 @@ public class OrderResultListener {
      */
     @Transactional
     @CacheEvict(cacheNames = "orders", key = "#event.orderId()")
-    @KafkaListener(topics = "${app.messaging.topics.result:order_result_topic}", groupId = "${spring.kafka.consumer.group-id}")
+    @KafkaListener(topics = "${app.messaging.topics.result:" + Constants.ORDER_RESULT_TOPIC + "}", groupId = "${spring.kafka.consumer.group-id}")
     public void consume(OrderEvent event, @Header(name = EventIds.HEADER, required = false) byte[] eventIdHeader) {
         validateResult(event);
         String eventId = EventIds.read(eventIdHeader);
-        if (eventId != null) {
-            if (processedEventRepository.existsById(eventId)) {
-                duplicates.increment();
-                log.debug("Skipping already processed result {} for order {}", eventId, event.orderId());
-                return;
-            }
+        if (eventId != null && processedEventRepository.existsById(eventId)) {
+            duplicates.increment();
+            log.debug("Skipping already processed result {} for order {}", eventId, event.orderId());
+            return;
+        }
+        // Record in the inbox only when a state transition actually occurred so
+        // an unmatched or forged record cannot poison the inbox for a genuine ID.
+        if (apply(event) && eventId != null) {
             processedEventRepository.save(new ProcessedEvent(eventId, clock.instant()));
         }
-        apply(event);
     }
 
-    private void apply(OrderEvent event) {
+    private boolean apply(OrderEvent event) {
         var order = orderRepository.findById(event.orderId()).orElse(null);
         if (order == null) {
             log.debug("Ignoring result for deleted order {}", event.orderId());
-            return;
+            return false;
         }
         if (!order.getUserId().equals(event.userId()) || !order.getProductId().equals(event.productId())) {
             log.debug("Ignoring superseded result for edited order {}", event.orderId());
-            return;
+            return false;
         }
         if (order.getStatus() == event.status()) {
             log.debug("Ignoring duplicate {} result for order {}", event.status(), event.orderId());
-            return;
+            return false;
         }
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new IllegalArgumentException("Order %d is already %s".formatted(event.orderId(), order.getStatus()));
         }
         order.setStatus(event.status());
         order.setUserName(event.userName());
+        return true;
     }
 
     private static void validateResult(OrderEvent event) {
@@ -94,6 +98,9 @@ public class OrderResultListener {
         event.requireReadableSchema();
         if (event.status() != OrderStatus.APPROVED && event.status() != OrderStatus.REJECTED) {
             throw new IllegalArgumentException("Order result must be APPROVED or REJECTED");
+        }
+        if (event.userName() != null && event.userName().length() > MAX_USER_NAME_LENGTH) {
+            throw new IllegalArgumentException("Order result userName exceeds %d characters".formatted(MAX_USER_NAME_LENGTH));
         }
     }
 }

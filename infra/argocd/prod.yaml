@@ -4,8 +4,8 @@ metadata:
   name: swirl-demo-app-prod
   namespace: infra
   annotations:
-    swirl-demo-app.delivery/pipeline: '3859'
-    swirl-demo-app.delivery/source: f234a3995d6d1f726594e6ef6fd4227df5e67ac6
+    swirl-demo-app.delivery/pipeline: '3870'
+    swirl-demo-app.delivery/source: 4191a92ddf6b6682e4eff4550753612b3d5d5812
     swirl-demo-app.delivery/kind: release
   labels:
     app.kubernetes.io/name: swirl-demo-app
@@ -15,7 +15,7 @@ spec:
   project: applications-prod
   source:
     repoURL: http://gitlab.swirl.internal/swirl/swirl-demo-app.git
-    targetRevision: f5828f8e4242dff7c62b4c7794ee154604821d45
+    targetRevision: 9854100cc5d23e35201213387fdcd868a0a0cda0
     path: infra/environments/prod
   destination:
     name: in-cluster

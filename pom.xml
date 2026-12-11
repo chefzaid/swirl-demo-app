@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -34,15 +34,15 @@
              Drop jackson-2-bom.version, and Jackson 2 with it, once swagger-core ships on Jackson 3; jackson-annotations 2.21 is Jackson 3's own. -->
         <jackson-2-bom.version>2.21.8</jackson-2-bom.version>
         <jackson-bom.version>3.1.8</jackson-bom.version>
-        <springdoc.version>3.2.0</springdoc.version>
-        <shedlock.version>7.11.0</shedlock.version>
+        <springdoc.version>3.2.1</springdoc.version>
+        <shedlock.version>7.12.0</shedlock.version>
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
         <mockito.version>5.24.0</mockito.version>
         <archunit.version>1.5.1</archunit.version>
         <pitest-maven.version>1.30.2</pitest-maven.version>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-        <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
+        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
         <surefire.forkCount>2</surefire.forkCount>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     </properties>
@@ -59,7 +59,7 @@
             <dependency>
                 <groupId>at.yawk.lz4</groupId>
                 <artifactId>lz4-java</artifactId>
-                <version>1.12.1</version>
+                <version>1.15.0</version>
             </dependency>
             <dependency>
                 <groupId>com.tngtech.archunit</groupId>

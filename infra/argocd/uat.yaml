@@ -4,8 +4,8 @@ metadata:
   name: swirl-demo-app-uat
   namespace: infra
   annotations:
-    swirl-demo-app.delivery/pipeline: '3854'
-    swirl-demo-app.delivery/source: f234a3995d6d1f726594e6ef6fd4227df5e67ac6
+    swirl-demo-app.delivery/pipeline: '3865'
+    swirl-demo-app.delivery/source: 4191a92ddf6b6682e4eff4550753612b3d5d5812
     swirl-demo-app.delivery/kind: release
   labels:
     app.kubernetes.io/name: swirl-demo-app
@@ -15,7 +15,7 @@ spec:
   project: applications-uat
   source:
     repoURL: http://gitlab.swirl.internal/swirl/swirl-demo-app.git
-    targetRevision: fa17447717dbb7fc8f61f3b61a6f888db49d0c26
+    targetRevision: fdbc51b1fd109a01189b9fcadc4f2121b2866942
     path: infra/environments/uat
   destination:
     name: in-cluster

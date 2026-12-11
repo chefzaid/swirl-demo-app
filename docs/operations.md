@@ -89,7 +89,7 @@ curl http://127.0.0.1:18080/actuator/health
 
 Use a separate terminal and stop the port-forward after inspection.
 
-Each service has a custom `database` health contributor that performs a repository count. Redis is also a health contributor in production.
+Each service has a custom `database` health contributor that validates JDBC connectivity (`Connection.isValid(2)`) without querying row counts or exposing raw error messages. Redis is also a health contributor in production.
 
 The `messaging` contributor asks the Kafka cluster for its ID in the background every 10 seconds, so probes never wait on the broker. It is part of the readiness group, and what an outage does depends on `APP_MESSAGING_REQUIRED`:
 
@@ -210,7 +210,7 @@ Spring Boot defaults:
 | Records sent to a DLT | `swirl_events_dead_lettered_total` | `topic` (source topic) |
 | Cache hits and misses | `cache_gets_total` | `cache`, `result` |
 | Cache outages that fell through | `swirl_cache_errors_total` | `cache`, `operation` |
-| Outbox backlog and throughput | `swirl_outbox_pending`, `swirl_outbox_published_total`, `swirl_outbox_failed_total` | none |
+| Outbox backlog, throughput, and parked rows | `swirl_outbox_pending`, `swirl_outbox_parked`, `swirl_outbox_published_total`, `swirl_outbox_failed_total` | none |
 | Rate-limit rejections (429) | `swirl_rate_limit_rejections_total` | none |
 
 Kafka series appear only when messaging is enabled, and cache series only in
@@ -355,9 +355,9 @@ Checks:
 
 - `messaging` health and the order logs: `Could not publish outbox event id=... attempt=...` names the failing row and the exception type
 - the oldest pending rows: `SELECT id, event_key, attempts, created_at FROM order_outbox WHERE published_at IS NULL ORDER BY id LIMIT 20`
-- a row whose `attempts` keeps rising while others publish has a payload or topic Kafka rejects; fix the cause rather than deleting the row, because the order stays `PENDING` until its event is published
+- a row whose `attempts` keeps rising while others publish has a payload or topic Kafka rejects; `OutboxRelay` caps retries at `app.messaging.outbox.max-attempts` (default `10`, `APP_MESSAGING_OUTBOX_MAX_ATTEMPTS`) and parks exhausted rows so they stop blocking newer events (`swirl_outbox_parked`). Fix the root cause and reset `attempts` rather than deleting the row, because the order stays `PENDING` until its event is published
 
-The relay retries every second once Kafka is back; no manual replay is needed.
+The relay retries unparked rows every second once Kafka is back; no manual replay is needed unless a row reached `max-attempts` and was parked.
 
 ### Authentication redirects or JWT validation fail
 

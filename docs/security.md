@@ -195,13 +195,13 @@ Configured behavior:
 - allowed origins from `app.cors.allowed-origins`
 - methods: `GET`, `POST`, `PUT`, `DELETE`, `OPTIONS`
 - request headers: `Authorization`, `Content-Type`
-- credentials allowed
+- credentials disabled (bearer tokens are sent in the `Authorization` header, not cookies)
 - one-hour preflight cache
 - exposed headers: `Location`, `X-Request-Id`, rate-limit headers, `Retry-After`
 
 Default local origin: `http://localhost:4200`.
 
-Each deployed environment provides its exact allowed origin list. Do not introduce `*` while credentials are allowed.
+Each deployed environment provides its exact allowed origin list. Do not introduce `*` in deployed environments.
 
 ## CSRF And Sessions
 
@@ -510,7 +510,7 @@ Three records answer different questions, and none replaces another:
 
 Log lines are not immutable. Route the audit logger to its own index or stream with restricted write access and a retention period set by your compliance needs; `SecurityAuditTest` and `AuditTrailTest` pin what is recorded.
 
-The custom database health indicator includes record counts in health details. Spring uses `show-details: when-authorized`; review operational role configuration before exposing details beyond trusted cluster callers.
+The custom database health indicator validates JDBC connectivity (`Connection.isValid(2)`) without exposing record counts or raw exception messages. Spring uses `show-details: when-authorized`; review operational role configuration (`management.endpoint.health.roles`) before exposing health details beyond trusted cluster callers.
 
 ## Security Testing
 

@@ -95,9 +95,7 @@ record the same series twice. Like the environment's other manifests, a copy
 holds the rule file of the revision rendered at that environment's last
 deployment, not of its release tag: an image rollback keeps the current rules.
 
-The platform's Prometheus does not load labelled ConfigMaps yet; the label and
-the loader wait on the platform owner (see `TODO.md`, Needs Input). Until then
-the ConfigMaps change nothing. Remote clusters have no Prometheus of their own
+The platform's Prometheus does not load per-namespace `prometheus_rule: "1"` ConfigMaps; instead, `swirl-cloud` loads application alert rules declared under `"alerts"` in `infra/onboarding.json` into `application-alerts-<app>` ConfigMaps in `infra` (wiring this up and retiring the per-namespace ConfigMap is tracked in [TODO.md](../TODO.md#priority-observability-and-operations)). Until then, the per-namespace ConfigMaps stay inert. Remote clusters have no Prometheus of their own
 and the central one does not scrape them, so a remote environment's copy stays
 inert until the platform connects
 [remote telemetry](operations.md#metrics-dashboard), like its dashboard.

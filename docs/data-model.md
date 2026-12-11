@@ -158,11 +158,11 @@ Important consistency boundary:
 
 Publication is at least once: a relay crash between Kafka's acknowledgement and the database commit republishes that batch. Duplicates are recognised by event ID, as described below. See [ADR 0011](adr/0011-transactional-outbox.md) for the trade-offs and the change-data-capture alternative.
 
-`order_outbox` columns: `id`, `topic`, `event_key` (the order ID), `payload` (the `OrderEvent` JSON), `created_at`, `published_at` (null while pending), `attempts`, and `trace_parent` (the W3C `traceparent` of the change, which the relay's record continues). Published rows are deleted after seven days.
+`order_outbox` columns: `id`, `topic`, `event_key` (the order ID), `payload` (the `OrderEvent` JSON), `created_at`, `published_at` (null while pending), `attempts`, and `trace_parent` (the W3C `traceparent` of the change, which the relay's record continues). Published rows are deleted after 21 days by default (`APP_MESSAGING_EVENT_RETENTION=21d`).
 
 Every request record carries a `swirl-event-id` header taken from its outbox row, and the user service answers with the same ID plus `:result`. `OrderResultListener` stores each applied result ID in `order_inbox` (`event_id`, `processed_at`) in the transaction that updates the order, and skips a result whose ID is already there. Deduplication therefore survives restarts and covers republished requests as well as redelivered results; `swirl_events_duplicates_total` counts the skips. Records without the header (from older producers during a rolling upgrade) fall back to the state checks, which ignore exact duplicates and superseded results.
 
-Inbox entries are deleted with the outbox rows after seven days by `EventRetention`, a daily job (`app.messaging.event-retention-cron`) that runs on one replica at a time and can count instead of delete (`APP_MESSAGING_EVENT_RETENTION_DRY_RUN=true`). Keep that retention longer than the result topic's retention plus the longest consumer outage, or a very late duplicate is no longer recognised and falls back to the state checks.
+Inbox entries are deleted with the outbox rows after 21 days by default (`app.messaging.event-retention` / `APP_MESSAGING_EVENT_RETENTION`, validated at startup to exceed the 14-day dead-letter retention) by `EventRetention`, a daily job (`app.messaging.event-retention-cron`) that runs on one replica at a time and can count instead of delete (`APP_MESSAGING_EVENT_RETENTION_DRY_RUN=true`). Keep that retention longer than the result and dead-letter topics' retention plus the longest consumer outage, or a very late duplicate is no longer recognised and falls back to the state checks.
 
 `order_scheduler_lock` (`name`, `lock_until`, `locked_at`, `locked_by`) holds one row per cluster-wide scheduled job. [ShedLock](https://github.com/lukas-krecan/ShedLock) claims the row before the job runs and skips the run while another replica's claim has not expired; claims use the database clock, and a crashed holder's claim expires after the job's `lockAtMostFor` (30 minutes for the retention job).
 
@@ -171,7 +171,7 @@ Inbox entries are deleted with the outbox rows after seven days by `EventRetenti
 - `users` caches individual user lookups by ID.
 - `orders` caches individual order lookups by ID.
 - list queries are intentionally not cached.
-- creates, edits and deletes evict the relevant cache region.
+- creates do not evict cached entries; edits and deletes evict only the affected key (`#userId` / `#orderId`).
 - order-result processing evicts the affected order key.
 - UAT and production Redis entries expire after ten minutes.
 - the default development profile uses an in-memory cache.

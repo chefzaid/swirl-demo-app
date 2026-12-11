@@ -29,7 +29,7 @@ Deployment layers:
 - Kubernetes manifest rendering
 - post-rollout backend/frontend HTTP smoke tests
 - exact Argo CD revision and health wait
-- Chromium, Firefox, and WebKit acceptance against the deployed ingress
+- Chromium, Firefox, and WebKit browser smoke, accessibility, and visual regression suites (`01-e2e`)
 
 Run the [onboarding and release checks](deployment.md#add-or-reconfigure-this-repository)
 when changing deployment configuration or publication behavior.
@@ -102,6 +102,8 @@ mask build all
 - `CommonArchitectureTest`: the shared module never depends on a service module
 - `OrderEventTest`: new events carry the current schema version, unversioned payloads read as version 1, and only newer major versions are refused
 - `EventCompatibilityContract`: published in the test JAR and run by each service as `EventCompatibilityTest` with its own Kafka settings: written payloads carry no Java type header, payloads from older producers or with unknown fields still read, and unreadable payloads reach the error handler instead of failing the poll
+- `RealmRoleAuthoritiesConverterTest`: extracts Keycloak `realm_access.roles` into `ROLE_*` authorities and ignores missing or malformed claims
+- `RequiredRoleTest`: enforces a configured role and permits authenticated callers when the role property is blank
 
 ### User service
 
@@ -110,7 +112,9 @@ mask build all
 - `NotificationServiceTest`: notification logs carry IDs, never names, usernames, or email addresses
 - `UserControllerTest`: create/get/list/edit/delete responses, invalid bodies, invalid IDs/limits, malformed JSON, and private entity-field exclusion
 - `CacheConfigTest`: Redis serialization and TTL configuration
-- `DatabaseHealthIndicatorTest`: healthy and failed repository access
+- `DatabaseHealthIndicatorTest`: healthy and failed JDBC connection validation (`Connection.isValid(2)`) without exposing raw errors
+- `ApiDocsInfoTest` and `ApiDocsSwitchTest`: OpenAPI metadata/version consistency and toggling `/api/docs` / OpenAPI access via `APP_API_DOCS_ENABLED`
+- `EnvironmentJwtTest`: audience enforcement across shared-realm environments
 - `SecurityConfigTest`: anonymous API rejection, JWT-authenticated API access, CORS preflight, and valid Kafka producer settings in a full application context
 - `UserArchitectureTest`: the shared `ArchitectureRules` for the user service
 - `UserApiHttpTest`: over real HTTP, create/list/delete with duplicate rejection, CORS preflight for allowed and foreign origins, public probes beside a protected API, `413` for oversized bodies with and without a declared length, and `411` for chunked form and multipart bodies
@@ -130,7 +134,8 @@ mask build all
 - `OrderResultListenerTest`: approval/rejection, duplicate results, deleted orders, superseded edit results, invalid status/state, newer schema versions, retryable behavior, and the inbox (an applied result is recorded; a known event ID is skipped and counted)
 - `OrderControllerTest`: create/get/list/edit/delete responses and input/path/query error contracts
 - `CacheConfigTest`: Redis serialization and TTL configuration
-- `DatabaseHealthIndicatorTest`: healthy and failed repository access
+- `DatabaseHealthIndicatorTest`: healthy and failed JDBC connection validation (`Connection.isValid(2)`) without exposing raw errors
+- `ApiDocsInfoTest` and `ApiDocsSwitchTest`: OpenAPI metadata/version consistency and toggling `/api/docs` / OpenAPI access via `APP_API_DOCS_ENABLED`
 - `SecurityConfigTest`: anonymous API rejection, JWT-authenticated API access, CORS preflight, and valid Kafka producer settings in a full application context
 - `OrderArchitectureTest`: the shared `ArchitectureRules` for the order service
 - `OrderApiHttpTest`: over real HTTP, the bearer-token challenge, the create/read/edit/delete flow with request-ID and rate-limit headers and audit entries, Problem Details for invalid input, and rejected tokens
@@ -172,7 +177,7 @@ Surefire runs each module's test classes in two JVMs (`surefire.forkCount` in
 never meet. Pass `-Dsurefire.forkCount=1` for a single JVM, and `-T 1C` to build
 and test user and order side by side, as CI does.
 
-The shared module skips its JaCoCo gate because it is infrastructure code tested directly. Each deployable service applies a 60 percent instruction gate after excluding application bootstrap, configuration, domain, and DTO classes.
+The shared module skips its JaCoCo gate because it is infrastructure code tested directly. Each deployable service applies an 85 percent instruction gate (`pom.xml`) after excluding application bootstrap, configuration, domain, and DTO classes.
 
 ## Backend Test Profiles
 
@@ -191,19 +196,22 @@ Use production-profile smoke or container tests when behavior depends on Postgre
 
 ## Frontend Test Map
 
-Current Vitest specs:
+Current Vitest specs (14 files):
 
+- `app.component.spec.ts`
+- `app.routes.spec.ts`
 - `login.component.spec.ts`
+- `notification.component.spec.ts`
 - `user.component.spec.ts`
 - `order.component.spec.ts`
+- `runtime-config.spec.ts`
+- `api-error.spec.ts`
 - `auth.service.spec.ts`
 - `user.service.spec.ts`
 - `order.service.spec.ts`
 - `notification.service.spec.ts`
 - `auth.guard.spec.ts`
 - `auth.interceptor.spec.ts`
-
-The current clean frontend run executes 52 tests across 9 files.
 
 Coverage output:
 
@@ -303,8 +311,8 @@ Artifacts may contain entered test data. Use only disposable credentials and rec
 ## Scheduled E2E Runs
 
 On a push or merge request the Playwright suites (`01-e2e`: smoke, accessibility and visual) wait to be started by hand.
-A pipeline whose `PLAYWRIGHT_SCHEDULE` variable is `true`, started by a schedule or by hand, builds, tests and packages,
-then runs the suites on its own and fails when they fail; the quality and security reports, the snapshot, the release
+A pipeline whose `PLAYWRIGHT_SCHEDULE` variable is `true`, started by a schedule or by hand, runs policy, build, database setup, tests, coverage and package,
+then runs the mocked local E2E suites (`home`, `accessibility`, and `visual`) on its own and fails when they fail; the quality and security reports, the snapshot, the release
 and every deploy skip such a pipeline. To run them every night, create a pipeline schedule on `main` (CI/CD →
 Schedules, for instance `30 2 * * *` in `Europe/Paris`) with the variable `PLAYWRIGHT_SCHEDULE` set to `true`. Its
 report is kept 7 days, as on any pipeline.
@@ -446,7 +454,7 @@ npm run test:e2e:install
 
 ### Public E2E receives an edge challenge
 
-The public Cloudflare path may challenge headless clients. GitLab CI resolves the Swirl Demo App and canonical Keycloak public hostnames directly to the in-cluster ingress. `IGNORE_HTTPS_ERRORS=true` is used only for that origin route because the ingress has a Cloudflare Origin CA certificate; do not use it for normal public-endpoint validation.
+The public Cloudflare path may challenge headless clients when running `npm run test:integration` (`e2e/live-cluster.spec.ts`) directly against a deployed environment. When validating from inside the cluster against an origin ingress carrying a Cloudflare Origin CA certificate, `IGNORE_HTTPS_ERRORS=true` applies only to that direct origin route; do not use it for normal public-endpoint validation. GitLab CI's `01-e2e` job runs the mocked local suites only.
 
 ### A browser test passes alone but fails in the suite
 

@@ -72,8 +72,8 @@ Remote deployments and the shared prod namespace also include the application's
 ingress and egress NetworkPolicies; dedicated local namespaces use platform-owned
 network policies that application CI cannot relax. The egress policy mirrors the
 platform's dedicated-namespace allowance, limited to the application pods: the
-other application pods, cluster DNS, PostgreSQL (5432), Redis (6379), Kafka (9094)
-and HTTP(S) services in `infra`, the ingress controller (Keycloak's public hostname
+other application pods, cluster DNS, PostgreSQL (5432), Redis (6379) and Kafka (9094)
+in `infra`, the ingress controller (Keycloak's public hostname
 hairpins to it) and public HTTPS outside private ranges. Pods cannot open any other
 connection, so add a rule to `infra/k8s/network-policy.yaml` before configuring a
 new outbound dependency such as an OTLP collector. To roll back, revert that
@@ -201,7 +201,7 @@ onboarding run can verify and resume its own work.
 
 | Environment | Trigger | Result |
 | --- | --- | --- |
-| `int` | Every commit, on any branch. | Build, publish and deploy an immutable snapshot automatically. |
+| `int` | Every commit, on any branch except `dependabot/*`. | Build, publish and deploy an immutable snapshot automatically. |
 | `uat` | **Publish** (`01-publish`) on a default-branch commit pipeline. | Publish a stable release, then `02-deploy-uat` deploys it automatically. |
 | `prod` | A default-branch pipeline with `DEPLOYMENT_ENVIRONMENT=prod`, started from **Run pipeline** in GitLab or from a command line with `mask promote prod` ([below](#promote-prod-from-a-command-line)). | Promote the release running on `uat`; nothing is built. |
 
@@ -297,13 +297,14 @@ A promotion pipeline is one started with `RELEASE_VERSION` or with `DEPLOYMENT_E
 | --- | --- | --- | --- |
 | `00-delivery-policy` | .pre | every pipeline | required: refuses an invalid environment, release or major-version request before anything builds |
 | `01-build` | build | every pipeline except promotion | required, as two parallel jobs: `01-build: [server]` runs the delivery-script, manifest, alert-rule and documentation checks and builds both JARs; `01-build: [web]` builds the production web archive |
+| `02-database-setup` | build | every pipeline except promotion | required: verifies `infra/k8s/database-setup.sh` idempotency and role/database isolation against PostgreSQL 18.7 (`sh infra/scripts/test-database-setup.sh`) |
 | `02-test` | build | every pipeline except promotion, from the start | allowed to fail, as two parallel jobs: `02-test: [server]` runs the Maven tests with JaCoCo, `02-test: [web]` the Vitest suite |
 | `03-package` | build | every pipeline except promotion and Sonar scan-only, after `01-build` | required: builds the three runtime images with Kaniko, without pushing, alongside the tests |
 | `01-e2e` | verify | manual; automatic in the [nightly E2E schedule](testing.md#scheduled-e2e-runs) | allowed to fail, except in the schedule: the Playwright smoke, accessibility and visual suites |
 | `02-quality` | verify | automatic on the default branch and in full mode, manual otherwise | allowed to fail: Sonar analysis from the test artifacts |
 | `03-security` | verify | automatic in full mode, manual otherwise | allowed to fail: Trivy scan and CycloneDX SBOM, failing on high or critical findings |
 | `04-coverage` | verify | every pipeline except promotion, after both `02-test` jobs | allowed to fail: the combined line-coverage policy over the JaCoCo and Vitest reports, shown as the pipeline's coverage |
-| `01-snapshot` | release | every branch commit pipeline for `int` | publishes the integration snapshot (above) |
+| `01-snapshot` | release | every branch commit pipeline for `int` (excluding `dependabot/*`) | publishes the integration snapshot (above) |
 | `01-release` | release | default branch for `uat`: manual with confirmation, automatic in full mode and API onboarding | publishes a release (above) |
 | `01-publish` | release | default-branch commit pipelines, manual with confirmation | `01-release` for commit pipelines |
 | `02-deploy` | release | after `01-snapshot` or `01-release`, or for a promotion | deploys the selected environment (above) |
@@ -311,8 +312,8 @@ A promotion pipeline is one started with `RELEASE_VERSION` or with `DEPLOYMENT_E
 | `set-major-version` | version | default branch, manual, in a pipeline started with `NEW_MAJOR_VERSION` | prepares `<NEW_MAJOR_VERSION>.0.0` and synchronizes the Maven and npm manifests |
 
 `PIPELINE_MODE=full` runs quality and security automatically; E2E stays manual.
-A pipeline with `PLAYWRIGHT_SCHEDULE=true` runs build, tests, coverage, package
-and the E2E suites, nothing after. `SONAR_SCAN_ONLY=true` runs only build, test,
+A pipeline with `PLAYWRIGHT_SCHEDULE=true` runs policy, build, database setup, tests, coverage, package
+and the E2E suites, nothing after. `SONAR_SCAN_ONLY=true` runs only policy, build, database setup, test,
 coverage and quality. Publication and deployment jobs are not interruptible and
 hold a resource group.
 

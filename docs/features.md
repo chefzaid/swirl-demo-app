@@ -86,7 +86,7 @@ See [Data Model](./data-model.md) for columns, ownership, and migration rules.
 Implemented caching behavior:
 
 - Spring Cache annotations on single-resource reads
-- cache eviction after creates, edits, deletes, and event-driven order updates
+- per-key cache eviction after edits, deletes, and event-driven order updates (creates do not evict)
 - simple in-memory caches in the default development profile
 - Redis-backed caches in UAT and production
 - JSON value serialization and string keys
@@ -189,7 +189,7 @@ Implemented observability behavior:
 
 - Spring Boot Actuator health, info, metrics, and Prometheus endpoints
 - liveness, readiness, and startup probe groups
-- custom database health indicators with record counts
+- custom database health indicators validating JDBC connectivity (`Connection.isValid(2)`) without querying row counts or exposing raw error messages
 - Micrometer Prometheus registry
 - [application metrics](operations.md#application-metrics) for Kafka publish and consume latency, consumer lag, retries, DLT records, cache hits and errors, and rate-limit rejections
 - pod scrape annotations and NetworkPolicy access for Prometheus
@@ -261,12 +261,12 @@ Implemented platform features:
 - requests and limits for application and CI containers
 - restrictive application pod security contexts
 - a [manifest policy check](testing.md#kubernetes-and-delivery-verification) in the build job that renders the base, both overlays, and every environment and fails on a workload without the non-root security context, resource requests, probes that tolerate a loaded node, a pinned image or, where the target ships NetworkPolicies, an egress policy
-- ingress NetworkPolicy for application pods, NGINX, Prometheus, and GitLab CI smoke tests
+- ingress NetworkPolicy for application pods, Traefik, and Prometheus
 - egress NetworkPolicy limiting application pods to DNS, the shared datastores, the identity provider and public HTTPS
 - Vault-backed database and CI credentials through External Secrets
 - persistent Maven/npm dependency caches and private GitLab image registry integration
 - explicit GitLab jobs for build, optional tests, Docker validation, optional E2E/quality reports, release, deploy, and set-major-version
-- persistent Maven, npm, and Sonar analyzer caches plus 30-day registry-backed Kaniko layer caches
+- persistent Maven, npm, and Sonar analyzer caches plus 30-day registry-backed Kaniko layer caches for integration snapshots (`03-package` and release builds use `--cache=false`)
 - [backend/frontend Sonar analysis](code-quality.md), manual scans, namespace discovery and a reusable scan-only onboarding contract
 - report-only [Trivy scans](security.md#secrets-and-supply-chain) of dependencies, infrastructure code, and secrets in `03-security`, with a CycloneDX source SBOM, and [dependency overrides](security.md#runtime-dependency-maintenance) for the CVEs they report
 - daemonless Kaniko image publication with immutable semantic-version tags
@@ -274,8 +274,8 @@ Implemented platform features:
 - GitLab Releases, production Environment deployment history, enterprise project metadata, labels, templates, protected branches, and quality badges
 - semantic release/GitOps commit plus an automatically prepared next-minor version
 - Argo CD refresh, exact-revision wait, self-healing, and pruning
-- post-rollout service smoke tests and real browser acceptance
-- optional Ansible Kustomize apply helper and one-time CI/CD configuration script
+- post-rollout HTTP smoke tests (`curl` checks of the SPA, `/runtime-config.json`, and health routes)
+- one-time CI/CD configuration scripts (`configure-code-quality.sh`, `configure-gitlab.sh`, `configure-repository-sync.sh`)
 - push-triggered, bidirectional GitHub/GitLab reconciliation for branches and tags without force pushing, except GitHub-owned Dependabot branches, which GitLab mirrors
 - weekly [grouped Dependabot upgrades](development.md#toolchain) for Maven, npm, Dockerfile, and Compose dependencies (minor and patch per ecosystem, Angular packages together, majors one at a time), each verified by the GitLab pipeline on its mirrored branch
 

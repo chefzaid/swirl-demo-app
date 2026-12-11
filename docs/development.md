@@ -71,7 +71,7 @@ The complete stack uses the `prod` Spring profile, Keycloak JWTs, PostgreSQL/Fly
 
 The repository currently targets:
 
-- Java 25.0.5
+- Java 25
 - Maven 3.10.0
 - Spring Boot 4.1.2
 - Node.js 26 LTS
@@ -247,8 +247,11 @@ The roadmap keeps a stricter application-only dev-container direction: environme
 | `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` | OTLP/HTTP collector URL for spans, for example `http://otel-collector:4318/v1/traces`; unset keeps trace IDs in logs only | unset |
 | `MANAGEMENT_TRACING_SAMPLING_PROBABILITY` | share of traces exported | `0.1` |
 | `APP_MESSAGING_REQUIRED` | take pods out of service while Kafka is unreachable instead of accepting orders as `PENDING` | `false` |
+| `APP_MESSAGING_EVENT_RETENTION` | how long `EventRetention` keeps published outbox rows and inbox entries (must exceed `APP_MESSAGING_DEAD_LETTER_RETENTION`) | `21d` |
 | `APP_MESSAGING_EVENT_RETENTION_DRY_RUN` | log how many outbox and inbox rows the retention job would delete instead of deleting them | `false` |
+| `APP_MESSAGING_TOPIC_RETENTION` | how long new primary Kafka topics keep records | `7d` |
 | `APP_MESSAGING_DEAD_LETTER_RETENTION` | how long new dead-letter topics keep records | `14d` |
+| `APP_MESSAGING_OUTBOX_MAX_ATTEMPTS` | maximum relay publish attempts before an outbox row is parked (`swirl_outbox_parked`) | `10` |
 | `APP_SECURITY_ROLES_OPERATOR` | Keycloak realm role required to list and replay dead letters; blank lets any authenticated caller | blank |
 | `APP_REQUEST_SIZE_MAX` | largest accepted request body, as a Spring data size | `64KB` |
 | `APP_SECURITY_ROLES_USER_ADMIN` | Keycloak realm role required to delete users; blank lets any authenticated caller delete | blank (`user-admin` in Compose) |

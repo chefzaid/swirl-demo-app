@@ -18,14 +18,14 @@ configMapGenerator:
   - runtime-config.json=web-runtime-config.json
 images:
 - name: registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-user
-  newTag: 1.16.14
-  digest: sha256:e14bd838658b78322b15a22d06230e3db07f79f0eea4e61b4d67d71a759a644c
+  newTag: 1.17.6
+  digest: sha256:30daf952dba3593c2873d254d76f3433abc6f0a4c4acb2b8c31386df06b0e9f8
 - name: registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-order
-  newTag: 1.16.14
-  digest: sha256:cabe60b673d028189f7a6257c2d57e494b5f0c8efc5c25a0ce624d197d3cd367
+  newTag: 1.17.6
+  digest: sha256:42b198f12f4458bbac4e2812f71b77a2bd4201fc0228232fc154e814d83227bf
 - name: registry.swirlit.dev/swirl/swirl-demo-app/swirlapp-web
-  newTag: 1.16.14
-  digest: sha256:828854399dcedb8bdd7dd0cb9b730fe57311be4806f0f7a365d7cadfa618e794
+  newTag: 1.17.6
+  digest: sha256:650461cc8159be7837603372fb35668200e3ac13fe659d548abb88befa601d64
 patches:
 - target:
     kind: Ingress
@@ -34,7 +34,7 @@ patches:
     \ op: replace\n  path: /spec/tls/0/hosts\n  value:\n  - demo.swirlit.dev\n- op:\
     \ remove\n  path: /spec/tls/0/secretName\n- op: replace\n  path: /metadata/annotations/gethomepage.dev~1href\n\
     \  value: https://demo.swirlit.dev\n- op: replace\n  path: /metadata/annotations/gethomepage.dev~1icon\n\
-    \  value: https://demo.swirlit.dev/favicon.svg\n- op: replace\n  path: /metadata/annotations/gethomepage.dev~1name\n\
+    \  value: https://demo.swirlit.dev/favicon.svg?v=2\n- op: replace\n  path: /metadata/annotations/gethomepage.dev~1name\n\
     \  value: Swirl Demo App\n- op: replace\n  path: /metadata/annotations/gethomepage.dev~1group\n\
     \  value: Applications - PROD\n- op: replace\n  path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.middlewares\n\
     \  value: apps-swirl-demo-app-upload-limit@kubernetescrd\n"

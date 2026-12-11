@@ -21,7 +21,8 @@
             ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
-              "src/favicon.ico"
+              "src/favicon.ico",
+              "src/favicon.svg"
             ],
             "styles": ["src/styles.css"],
             "scripts": []

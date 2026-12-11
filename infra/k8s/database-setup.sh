@@ -21,6 +21,16 @@ case "$DB_NAME$DB_USERNAME" in
 esac
 export PGCONNECT_TIMEOUT=10
 
+# The platform's network policy admits a new pod a few seconds after it starts, so
+# the first connections from this Job's pod can be refused (swirl-cloud TODO, Bugs:
+# new pods are refused for their first seconds). Wait for the server, up to a minute.
+tries=0
+until PGDATABASE=postgres pg_isready -q -t 2; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 30 ] || { echo "PostgreSQL at $PGHOST did not answer within a minute" >&2; exit 1; }
+  sleep 2
+done
+
 # Values reach psql through the environment (\getenv), never its arguments, and
 # format() quotes them. Terse errors never echo a statement, which could hold the
 # password.
